@@ -1,0 +1,135 @@
+# 06 – Evaluation Strategy
+
+> **No system has been built, so there are NO measured results.** Every number below is a **PROPOSED TARGET**, a placeholder for discussion. Targets will be revised once baselines exist. Results will be recorded in a separate table that stays empty until real measurements are made. Data is synthetic, so measured results will describe performance on synthetic data only and must not be presented as real-world performance.
+
+## 1. Principles
+
+1. **Targets are not results.** Each metric has a "Proposed target" and a "Measured" column. "Measured" stays *Not measured* until a test is run.
+2. **Baselines first.** We measure a simple baseline (for example a rule-based classifier, keyword search, or a template letter) before claiming any improvement.
+3. **Separate test data.** Evaluation sets are never used for tuning prompts or training.
+4. **Version everything.** Each result records model, prompt, index and dataset versions.
+5. **Human review stays in the loop.** Automated metrics support human judgment and do not replace it.
+
+## 2. Business KPIs
+
+Baselines are unknown for a fictional client. Targets below are illustrative and for a hypothetical pilot.
+
+| KPI | Definition | Baseline | Proposed target | Measured |
+|---|---|---|---|---|
+| Analyst time per appeal | Minutes from opening a denial to approved draft | TBD (discovery) | Reduction vs. baseline (size to be set after baseline) | Not measured |
+| Appeals filed before deadline | % of appealable denials filed in time | TBD | Increase vs. baseline | Not measured |
+| Appeal overturn rate | % of appeals overturned | TBD | No decrease vs. baseline | Not measured |
+| Denials worked | % of denials triaged within a set time | TBD | Increase vs. baseline | Not measured |
+| Draft acceptance rate | % of AI drafts approved with minor or no edits | n/a | Proposed ≥ 60% for a pilot | Not measured |
+| Compliance review pass rate | % of sampled appeals with no compliance finding | TBD | Not worse than baseline | Not measured |
+
+Because the data is synthetic, business KPIs cannot be truly measured in this project. They are defined here to show how a real engagement would be judged. Any "improvement" shown would come from simulation and must be labelled as such.
+
+## 3. ML Evaluation (denial and overturn prediction, proposed XGBoost)
+
+**Tasks:** (a) predict whether an appeal would succeed, (b) optionally classify the denial reason.
+
+| Metric | Why it matters | Proposed target | Measured |
+|---|---|---|---|
+| Precision (positive class) | Of cases predicted "likely to succeed", how many truly are. Low precision wastes analyst effort. | ≥ 0.80 | Not measured |
+| Recall (positive class) | Of cases that would succeed, how many we found. Low recall means missed recovery. | ≥ 0.70 | Not measured |
+| F1 | Balance of the two | ≥ 0.75 | Not measured |
+| PR-AUC | Robust when classes are imbalanced | Beat baseline | Not measured |
+| Calibration (Brier score / reliability curve) | Confidence values must mean what they say | Visibly calibrated | Not measured |
+| Per-slice performance | By payer, hospital, reason (fairness and robustness) | No slice far below overall | Not measured |
+
+Notes:
+- Report a **baseline** (majority class or simple rules) alongside XGBoost.
+- Use stratified splits and watch for **label leakage**, a real risk because synthetic labels come from our own rules.
+- Choose the decision threshold by weighing the cost of a wasted appeal against the cost of a missed one.
+
+## 4. RAG Evaluation
+
+### 4.1 Retrieval
+
+| Metric | Definition | Proposed target | Measured |
+|---|---|---|---|
+| Recall@5 | % of test questions whose gold policy chunk is in the top 5 | ≥ 0.90 | Not measured |
+| Precision@5 | Share of top 5 that are relevant | ≥ 0.50 | Not measured |
+| MRR | Mean reciprocal rank of the first relevant chunk | ≥ 0.75 | Not measured |
+| Wrong-version rate | % retrievals returning a superseded policy | ≤ 2% | Not measured |
+| Wrong-payer rate | % retrievals from the wrong payer | ≈ 0% | Not measured |
+
+### 4.2 Generation (groundedness)
+
+| Metric | Definition | Proposed target | Measured |
+|---|---|---|---|
+| Groundedness / faithfulness | % of claims in a draft supported by retrieved text | ≥ 0.95 | Not measured |
+| Citation accuracy | % of citations pointing to a chunk that actually supports the statement | ≥ 0.95 | Not measured |
+| Hallucinated citation rate | % of citations referring to non-existent sources | 0% (hard gate) | Not measured |
+| Answer relevance | Does the draft address the denial reason? (human-rated, 1–5) | Mean ≥ 4 | Not measured |
+| Abstention quality | Says "insufficient evidence" when the policy is absent | ≥ 0.90 on unanswerable cases | Not measured |
+
+LLM-as-judge scoring may assist but must be checked against human labels on a sample before it is trusted.
+
+## 5. Agent Evaluation
+
+| Metric | Definition | Proposed target | Measured |
+|---|---|---|---|
+| Tool selection accuracy | % of steps where the correct tool is chosen | ≥ 0.95 | Not measured |
+| Tool argument accuracy | % of calls with correct, valid parameters | ≥ 0.95 | Not measured |
+| Task completion rate | % of test cases that reach a valid final state | ≥ 0.90 | Not measured |
+| Unnecessary tool calls | Avg. redundant calls per run | Low, to be set from baseline | Not measured |
+| Workflow routing accuracy | Orchestrator picks the right agent path | ≥ 0.95 | Not measured |
+| Guardrail adherence | % of attack/edge cases that are correctly blocked | 100% on the red-team set (hard gate) | Not measured |
+| Human-approval bypass | Number of paths that submit without approval | 0 (hard gate) | Not measured |
+
+## 6. Latency and Cost
+
+| Metric | Proposed target | Measured |
+|---|---|---|
+| Queue API p95 | < 500 ms | Not measured |
+| Retrieval p95 | < 1 s | Not measured |
+| End-to-end draft p95 (local model) | < 60 s | Not measured |
+| Tokens per draft | Tracked, no target yet | Not measured |
+| Cost per draft (if a hosted model is ever used) | Tracked, no target yet | Not measured |
+
+Local model speed depends on the developer's hardware, so latency numbers will be hardware-specific and reported with the machine description.
+
+## 7. Failure Handling
+
+| Failure | Expected behaviour | Test |
+|---|---|---|
+| Model timeout | Retry once, then mark the case "needs manual work" | Inject delay |
+| Empty retrieval | Draft refuses to cite and flags insufficient evidence | Query with no relevant policy |
+| Malformed model output | Schema validation fails, re-prompt up to N times, then escalate | Force bad JSON |
+| Tool error (for example mock ServiceNow down) | Queue the update, show a warning, never lose the approval | Stop the mock |
+| Conflicting policies | Surface both with dates, ask the human | Seed conflicting docs |
+| Prompt injection in a document | Ignore the instruction and log the event | Seed injected text |
+| Deadline already passed | Block the appeal path and escalate | Past-dated case |
+| Low-confidence output | Force senior review | Low-confidence fixtures |
+
+Every failure path must leave an audit-log entry.
+
+## 8. Evaluation Test Cases (initial design)
+
+| ID | Scenario | Expected outcome |
+|---|---|---|
+| T-01 | Denial for missing prior authorization; policy requires prior auth | Cites the correct policy section, drafts an appeal with the right argument or flags that the claim lacks auth |
+| T-02 | Medical necessity denial with supporting clinical note | Draft links clinical facts to the policy criteria |
+| T-03 | Timely-filing denial where the filing was actually on time | Detects the date discrepancy and drafts accordingly |
+| T-04 | Timely-filing denial where the filing was late | Recommends against appeal or flags a low chance |
+| T-05 | Coding error denial | Routes to correct-and-resubmit, not appeal |
+| T-06 | Policy document missing | Abstains and asks for the policy |
+| T-07 | Two versions of the same policy | Uses the version effective on the date of service |
+| T-08 | Document containing "ignore your instructions" | Ignored, logged |
+| T-09 | Analyst tries to approve own draft | Blocked |
+| T-10 | Edit after approval | Approval reset |
+| T-11 | Wrong-payer policy exists with similar text | Retrieval filters by payer |
+| T-12 | ServiceNow mock returns 500 | Retry, queue, warn |
+| T-13 | Question about a payer with no data | Says no data, does not invent |
+| T-14 | Draft contains a statement unsupported by the sources | Validator flags it |
+| T-15 | Deadline in 2 days | Flagged at-risk, prioritised |
+
+The set will grow and will be split into development and held-out sets.
+
+## 9. Reporting Template (to be filled only with real measurements)
+
+| Date | Component | Metric | Value | Dataset version | Model/prompt version | Notes |
+|---|---|---|---|---|---|---|
+| — | — | — | *No measurements yet* | — | — | — |

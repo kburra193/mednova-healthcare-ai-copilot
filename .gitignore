@@ -1,0 +1,88 @@
+# ---------- Secrets and environment ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials*.json
+.aws/
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# ---------- Node.js ----------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+.vite/
+.next/
+coverage/
+*.tsbuildinfo
+
+# ---------- Databases and local data stores ----------
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+chroma/
+chroma_db/
+.chroma/
+
+# ---------- Model artifacts and ML outputs ----------
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.joblib
+*.ckpt
+*.h5
+models/
+mlruns/
+.ollama/
+
+# ---------- Generated data and local outputs ----------
+# Synthetic datasets should be regenerated from the seeded generator, not committed.
+data/generated/
+data/raw/
+*.parquet
+outputs/
+reports/generated/
+logs/
+*.log
+
+# ---------- Docker and local overrides ----------
+docker-compose.override.yml
+
+# ---------- Editors, OS and local tooling ----------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/
