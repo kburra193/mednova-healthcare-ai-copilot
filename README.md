@@ -1,8 +1,8 @@
 # MedNova Healthcare AI Operations Copilot (Revenue Cycle Multi-Agent System)
 
-> **Status:** Phase 1 (full-stack foundation) is committed (`2858210`). **Phase 2 (pre-submission denial risk prediction) is implemented and awaiting your review. It is not committed or pushed.** Phase 3 has not started.
+> **Status:** Phases 1–5 are implemented and pushed to `main`: full-stack claims platform, denial-risk ML with SHAP, local-LLM RAG over fictional policies, a LangGraph agent workflow with human approval, and an MCP server/client. Phase 6 onward is not started.
 >
-> This is a learning project, **not production-ready**. It has no authentication and runs only on a local machine with synthetic data. The only write-style endpoint is the stateless prediction call, which stores nothing.
+> This is a learning project, **not production-ready**. It has no real authentication, runs only on a local machine, and uses synthetic data only. Reviewers are simulated; nothing is ever sent to a payer or any external system.
 
 ## Purpose
 
@@ -68,6 +68,73 @@ See [docs/01-client-profile.md](docs/01-client-profile.md).
 | Appeal drafting, enterprise approval workflow (Phase 6) | Planned (not built) |
 | Simulated Epic Clarity / Snowflake / SharePoint / Qlik / ServiceNow | Planned (Phase 6, not built) |
 | Frontend automated tests (Phases 7 and 10), Docker (Phase 9), CI/CD (Phase 10), AWS design (Phase 11) | Planned (not built) |
+
+## Visual Tour
+
+### System architecture (as built)
+
+```mermaid
+flowchart LR
+  A[Revenue Cycle Analyst] --> UI[React + TypeScript UI]
+  UI --> API[FastAPI backend]
+  API --> LG[LangGraph workflow<br/>typed tools, checkpoints]
+  API --> ML[ML: Logistic Regression + XGBoost + SHAP]
+  API --> RAG[RAG: policies in ChromaDB]
+  LG -- direct tool calls --> SV[Claims / ML / Policy services]
+  LG -- "opt-in, read-only" --> MC[MCP client]
+  API -- MCP Integrations page --> MC
+  MC -- "stdio JSON-RPC" --> MS[MCP server: 7 read-only tools]
+  MS --> SV
+  SV --> DB[(SQLite: claims, predictions, reviews, audit)]
+  RAG --> CH[(ChromaDB)]
+  RAG --> OL[Ollama: qwen2.5 + all-minilm]
+  LG --> HA{Human approval} --> EX[Internal work item]
+```
+
+### Agent workflow: pause for human approval, then branch
+
+```mermaid
+flowchart TD
+  V[validate input] --> C[classify intent: LLM + rule fallback]
+  C --> F[fetch claim] --> P[predict risk + SHAP] --> R[retrieve policies] --> D[draft recommendation: LLM]
+  D --> VO[validate output: rules] --> S[submit PENDING review]
+  S --> H{human approval}
+  H -- APPROVED --> X[internal work item]
+  H -- REJECTED / NEEDS REVIEW --> E[end, no action]
+```
+
+### Screenshots
+
+Captured from the running app on synthetic data (the Phase 1 to 3 shots are earlier captures and may show older styling).
+
+| | |
+|---|---|
+| **Phase 1: dashboard**<br/>![Dashboard](docs/images/phase1-dashboard.png) | **Phase 2: denial-risk prediction with SHAP**<br/>![Denial risk](docs/images/phase2-denial-risk.png) |
+| **Phase 3: policy Q&A with citations**<br/>![Policy copilot](docs/images/phase3-policy-copilot.png) | **Phase 4: Claims Review showing the exact agent-proposed action**<br/>![Claims review](docs/images/phase4-claims-review-action.png) |
+
+**Phase 4: Workflow Graph, paused at human approval** (amber node = waiting for a person; green path = what actually ran)
+
+![Workflow graph paused](docs/images/phase4-graph-paused.png)
+
+**Phase 4: rejected run** (the approved-action node is skipped, shown dashed)
+
+![Workflow graph rejected](docs/images/phase4-graph-rejected.png)
+
+**Phase 4: replaying a recorded run step by step** (a replay of stored traces, not live progress)
+
+![Replay](docs/images/phase4-replay.png)
+
+**Phase 4: Agent Architecture Explorer** (LLM-assisted vs deterministic services vs storage vs human)
+
+![Agent architecture](docs/images/phase4-architecture.png)
+
+**Phase 5: MCP Integrations** (tools discovered and executed through the real MCP client and server)
+
+![MCP Integrations](docs/images/phase5-mcp-integrations.png)
+
+**Phase 5: architecture with MCP** (purple dashed edges are MCP-mediated calls)
+
+![Architecture with MCP](docs/images/phase5-architecture-mcp.png)
 
 ## Windows Setup
 
