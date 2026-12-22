@@ -145,7 +145,7 @@ def _review_out(r: dict, created: bool | None = None) -> dict:
 
 
 def _create_review(ctx, a: S.CreateReviewIn) -> dict:
-    r, created = reviews_service.create_review(ctx.db, a.prediction_run_id, a.actor_id, a.comment)
+    r, created = reviews_service.create_review(ctx.db, a.prediction_run_id, a.actor_id, a.comment, a.proposed_action)
     return _review_out(r, created)
 
 

@@ -3,13 +3,14 @@ import { apiGet, apiPost } from "../api/client";
 import { useApi } from "../api/useApi";
 import { Card } from "../components/Ui";
 import { pct, usd } from "../lib";
+import { ArchTab } from "./ArchTab";
 import { GraphTab } from "./GraphTab";
 import type { Rec, Run, RunRow, StateEvent, StateItem, Topology } from "./agentTypes";
 
 interface ToolDef { name: string; purpose: string; access: string }
 const DEMO = "Investigate claim CLM-0000356, explain the risk, find relevant insurance policies, recommend the next action and submit the recommendation for human review.";
 const WHO: Record<string, string> = { llm: "LLM", deterministic: "rules", tool: "tool", human: "human" };
-const TABS = [["copilot", "Agent Copilot"], ["graph", "Workflow Graph"], ["tools", "Tool Execution"], ["state", "State Inspector"], ["history", "Run History"]] as const;
+const TABS = [["copilot", "Agent Copilot"], ["graph", "Workflow Graph"], ["arch", "Agent Architecture"], ["tools", "Tool Execution"], ["state", "State Inspector"], ["history", "Run History"]] as const;
 type Tab = (typeof TABS)[number][0];
 const BAD = ["failed", "unsupported", "needs_clarification", "insufficient_evidence", "review_not_created"];
 
@@ -67,6 +68,7 @@ export function AgentPage() {
       </>}
 
       {tab === "graph" && <GraphTab topo={topo.data} run={run} />}
+      {tab === "arch" && <ArchTab run={run} />}
       {tab === "tools" && <ToolsTab run={run} />}
       {tab === "state" && <StateTab run={run} />}
       {tab === "history" && <History onPick={(id) => { load(id); setTab("graph"); }} current={run?.run_id} refreshKey={run?.status} />}

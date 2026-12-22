@@ -379,7 +379,8 @@ def submit_review(state: AgentState) -> dict:
             return {"tool_calls": calls_all, "errors": [err], "approval": {"status": "not_created", "reason": err["message"]},
                     "status": "review_not_created", "trace": _t("submit_review", "deterministic", f"save_prediction failed: {err['code']}")}
         comment = f"Agent recommendation (run {state['run_id'][:8]}): {state['recommendation']['summary']}"[:900]
-        rv, err, calls = _use(state, "create_review", {"prediction_run_id": sp["run_id"], "actor_id": state["actor_id"], "comment": comment})
+        rv, err, calls = _use(state, "create_review", {"prediction_run_id": sp["run_id"], "actor_id": state["actor_id"], "comment": comment,
+                                                                   "proposed_action": state["proposed_action"]})
         calls_all += calls
     if err:
         return {"tool_calls": calls_all, "errors": [err], "approval": {"status": "not_created", "reason": err["message"], "prediction_run_id": sp["run_id"]},
@@ -404,7 +405,11 @@ def human_approval(state: AgentState) -> dict:
     out, err, calls = _use(state, "get_review_status", {"review_id": ap["review_id"]})
     if err:
         return {"tool_calls": calls, "errors": [err], "status": "failed", "trace": _t("human_approval", "tool", f"could not read review: {err['code']}")}
-    ap = {**ap, "status": out["review_status"], "record_version": out["record_version"], "latest_comment": out["latest_comment"]}
+    if out["proposed_action"] != state["proposed_action"]:     # the human reviewed a different action than this run holds: never proceed
+        err = {"tool": "get_review_status", "code": "action_mismatch", "message": "The review's proposed action differs from the workflow's; no action was taken."}
+        return {"tool_calls": calls, "errors": [err], "status": "failed", "approval": {**ap, "status": "action_mismatch"},
+                "trace": _t("human_approval", "deterministic", "review action differs from the workflow's proposed action: stopped")}
+    ap = {**ap, "status": out["review_status"], "record_version": out["record_version"], "latest_comment": out["latest_comment"], "reviewed_action": out["proposed_action"]}
     decided = out["review_status"] in ("APPROVED", "REJECTED", "NEEDS_REVIEW")
     return {"approval": ap, "tool_calls": calls, "status": "decided" if decided else "awaiting_human_decision",
             "trace": _t("human_approval", "human", f"resumed; review #{ap['review_id']} is {out['review_status']} (read from the database, not from the caller)")}
@@ -413,7 +418,7 @@ def human_approval(state: AgentState) -> dict:
 def route_after_approval(state: AgentState) -> str:
     if state.get("status") == "failed":
         return "final_response"
-    return "approved_action" if state["approval"]["status"] == "APPROVED" else "final_response"
+    return "approved_action" if state["approval"]["status"] == "APPROVED" and state["approval"].get("reviewed_action") == state["proposed_action"] else "final_response"
 
 
 def approved_action(state: AgentState) -> dict:
@@ -421,7 +426,7 @@ def approved_action(state: AgentState) -> dict:
     ctx, ap, rec = _ctx(state), state["approval"], state["recommendation"]
     item = ctx.db.query(AgentWorkItem).filter_by(run_id=state["run_id"]).first()
     if not item:
-        item = AgentWorkItem(run_id=state["run_id"], review_id=ap["review_id"], claim_id=state["claim_id"], action_text=state["proposed_action"][:300],
+        item = AgentWorkItem(run_id=state["run_id"], review_id=ap["review_id"], claim_id=state["claim_id"], action_text=ap["reviewed_action"][:300],
                              steps_json=json.dumps(rec["investigation_steps"]))
         ctx.db.add(item)
         ctx.db.commit()

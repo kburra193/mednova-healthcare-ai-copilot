@@ -475,3 +475,72 @@ def test_duplicate_action_prevention(env):
                                "proposed_action": st["recommendation"]["proposed_action"]})
     G.CONTEXTS.pop(out["run_id"], None)
     assert again["approval"]["action_taken"]["item_id"] == first and len(runner.work_items(db, out["run_id"])) == 1
+
+
+# ----------------------------------------------------------------- review/action consistency and architecture metadata
+from app.agent import architecture  # noqa: E402
+from app.services import reviews_service as rs  # noqa: E402
+
+
+def test_review_stores_the_agent_action_and_audit_preserves_it(env):
+    db, s, svc = env
+    out = _submit(env, "CLM-0000366")
+    action = out["pending_interrupt"]["proposed_action"]
+    assert action == out["recommendation"]["proposed_action"] and "Routine submission" not in action
+    rv = rs.get_review(db, out["approval"]["review_id"])
+    assert rv["proposed_action"] == action                                       # Claims Review shows exactly this text
+    audit = db.execute(text("SELECT comment FROM claim_review_audit WHERE review_id=:r AND action_type='CREATED'"), {"r": rv["review_id"]}).scalar()
+    assert action in audit                                                       # the reviewed action is in the append-only audit record
+    done = runner.resume_run(db, s, out["run_id"], "APPROVED", "supervisor_01", "Approve this exact action", model_service=lambda: svc)
+    assert done["approval"]["action_taken"]["text"] == action == runner.work_items(db, out["run_id"])[0]["action"]
+    assert rs.get_review(db, rv["review_id"])["proposed_action"] == action       # not rewritten by approval
+
+
+def test_action_changed_after_pause_stops_the_run(env):
+    db, s, svc = env
+    out = _submit(env, "CLM-0000367")
+    db.execute(text("UPDATE claim_reviews SET proposed_action='A different action' WHERE review_id=:r"), {"r": out["approval"]["review_id"]})
+    db.commit()
+    done = runner.resume_run(db, s, out["run_id"], "APPROVED", "supervisor_01", "Approve (should be refused)", model_service=lambda: svc)
+    assert done["status"] == "failed" and any(e["code"] == "action_mismatch" for e in done["errors"])
+    assert runner.work_items(db, out["run_id"]) == [] and done["execution"]["node_status"]["approved_action"] == "skipped"
+
+
+def test_create_review_does_not_overwrite_a_different_action(env):
+    db, *_ = env
+    out = _submit(env, "CLM-0000368")
+    with pytest.raises(ApiError) as e:
+        rs.create_review(db, out["approval"]["prediction_run_id"], "analyst_01", "again", "Some other action text")
+    assert e.value.code == "action_mismatch"
+    assert rs.get_review(db, out["approval"]["review_id"])["proposed_action"] == out["recommendation"]["proposed_action"]
+
+
+def test_queue_created_reviews_still_use_the_pre_submission_rule(env):
+    db, s, svc = env
+    run, _ = __import__("app.services.predictions_service", fromlist=["x"]).save_prediction(
+        db, svc, tools._claim_features_row(db, _pick(db, "CLM-0000369")), _pick(db, "CLM-0000369"), "ops-consistency-test-01")
+    rv, _ = rs.create_review(db, run["run_id"], "analyst_01", "queue style")
+    assert rv["proposed_action"] and "Investigate the" not in rv["proposed_action"]
+
+
+def test_denial_actions_fit_the_review_column():
+    assert all(len(a) <= 200 for a in business.DENIAL_ACTIONS.values())
+
+
+def test_architecture_metadata_matches_real_nodes_and_tools():
+    a = architecture.architecture()
+    ids = {c["id"] for c in a["components"]}
+    assert all(e["source"] in ids and e["target"] in ids for e in a["edges"])
+    real_nodes = set(viz.NODE_META)
+    used = {n for c in a["components"] for n in c["nodes"]}
+    assert used <= real_nodes and used == real_nodes, "every real node maps to a component, none invented"
+    tools_used = {t for c in a["components"] for t in c["tools"]}
+    assert tools_used <= set(tools.TOOLS) and tools_used == set(tools.TOOLS)
+    llm = {c["id"] for c in a["components"] if c["type"] == "llm_component"}
+    assert llm == {"recommender"} and all(viz.NODE_META[n][1] != "llm" or n in next(c for c in a["components"] if c["id"] == "recommender")["nodes"] for n in real_nodes)
+    assert all(c["type"] in a["types"] for c in a["components"])
+
+
+def test_architecture_endpoint(api):
+    r = api.get("/api/v1/agent/architecture")
+    assert r.status_code == 200 and len(r.json()["components"]) == 14

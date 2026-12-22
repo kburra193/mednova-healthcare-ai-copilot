@@ -175,3 +175,12 @@ td.wrap { white-space: normal; min-width: 160px; max-width: 240px; }
 .pre { background: var(--slate-100); padding: 6px 8px; border-radius: 6px; font-size: 11px; white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow: auto; }
 .statelist { display: grid; grid-template-columns: 200px 1fr; gap: 6px 12px; } .statelist dt { font-weight: 600; } .statelist dd { margin: 0; word-break: break-word; }
 @media (max-width: 1100px) { .flow-layout { grid-template-columns: 1fr; } }
+
+/* ---- Phase 4: architecture explorer ---- */
+.anode { width: 250px; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--slate-300); background: var(--white); font-size: 15px; cursor: pointer; }
+.anode.sel { outline: 3px solid var(--navy-800); outline-offset: 2px; } .anode.act { box-shadow: 0 0 0 4px #bfe9d4; } .anode.dim { opacity: .45; }
+.at-human { border-color: #c98a14; background: #fdf0d5; } .at-llm_component { border-color: #7a4fd0; background: #efe8fb; }
+.at-service { border-color: var(--navy-800); background: #e8edf5; } .at-orchestrator { border-color: var(--teal-600); background: var(--teal-50); }
+.at-software { border-color: var(--slate-400, #94a3b8); background: var(--slate-100); } .at-model { border-color: #2a6fdb; background: #e1edff; }
+.at-storage { border-style: dashed; border-color: var(--slate-500, #64748b); background: var(--white); } .at-runtime { border-style: dashed; border-color: #7a4fd0; background: #f6f2fd; }
+.lg.at-human, .lg.at-llm_component, .lg.at-service, .lg.at-orchestrator, .lg.at-software, .lg.at-model, .lg.at-storage, .lg.at-runtime { border-width: 2px; }

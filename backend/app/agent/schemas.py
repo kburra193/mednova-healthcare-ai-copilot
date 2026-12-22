@@ -112,6 +112,7 @@ class CreateReviewIn(Strict):
     prediction_run_id: Annotated[str, StringConstraints(min_length=36, max_length=36)]
     actor_id: Annotated[str, StringConstraints(pattern=r"^[a-z]+_\d{2}$")]
     comment: Annotated[str | None, StringConstraints(min_length=3, max_length=1000)] = None
+    proposed_action: Annotated[str | None, StringConstraints(min_length=3, max_length=500)] = None
 
 
 class ReviewOut(Strict):

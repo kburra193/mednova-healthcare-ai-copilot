@@ -145,3 +145,37 @@ Tiny model; wording quality is modest; validation catches invented citations/num
 * Node tool time is the sum of tool-call latencies; LLM-node latency is shown in the trace text only.
 * Graph layout is computed by a small layered algorithm; it is readable for 16 nodes but not tuned for larger graphs.
 * Single-node SQLite checkpoints; synthetic reviewers; no authentication; not production-ready.
+
+
+## 12. Review action consistency (fix)
+
+Previously the review stored the pre-submission rule text while the Agent page showed the agent's business action. Now `create_review` accepts the validated proposed action and stores it as the review's `proposed_action`; the append-only `CREATED` audit event also records `[Proposed action under review: …]`. So the Agent page, the interrupt payload, the Claims Review page, the audit trail and the internal work item all carry the same text.
+
+Guards:
+* On resume, `human_approval` reads the review from the database and compares its action with the workflow's. A difference stops the run (`action_mismatch`, no work item).
+* `approved_action` copies the **review's** action into the work item, and is skipped unless it equals the workflow's action.
+* `create_review` for a prediction that already has a review holding a different action returns 409 `action_mismatch`; it never overwrites.
+* Reviews created by the queue (no agent action) still use the pre-submission rule. Earlier reviews and work items (including those created before this fix) are untouched: nothing was rewritten.
+
+Limitation: the review column is declared 200 characters (SQLite does not enforce it); a test asserts every denial action fits.
+
+## 13. Agent Architecture Explorer
+
+`GET /api/v1/agent/architecture` returns a logical architecture (14 components, 16 edges) shown in the **Agent Architecture** tab (React Flow, pan/zoom/fit, legend, component inspector). Component types: human, application, deterministic workflow engine, LLM-assisted component, deterministic specialist service, ML model, storage, local model runtime.
+
+* This is a *logical grouping* of the real nodes and tools, not a second runtime. A test requires that every real graph node and every tool appears in exactly the components that list them, and that nothing else is referenced.
+* Only one component uses a language model (Investigation and Recommendation, Qwen). It cannot call tools or write. The Claims, ML and Policy "specialists" are **deterministic services**, and the orchestrator's routing is deterministic code; none is presented as an autonomous agent.
+* For a selected run, components whose real graph nodes ran (completed / failed / awaiting human) get a green outline; unused ones fade. Storage and runtime boxes are inferred from connected active components, not separately recorded.
+* No LLM calls were added for this view.
+
+```mermaid
+flowchart TD
+  U[Analyst] --> UI[React + FastAPI] --> O[Master Orchestrator · LangGraph]
+  O --> C[Claims Specialist · service] --> DB[(SQLite)]
+  O --> M[ML Specialist · service] --> MA[(Model artifacts)]
+  O --> P[Policy Specialist · service] --> CH[(ChromaDB)]
+  P --> OL[Ollama]
+  O --> R[Recommendation · Qwen LLM-assisted] --> OL
+  O --> G[Validation and Governance · rules] --> H[Human Approval] --> X[Internal Action Executor] --> DB
+  G --> DB
+```

@@ -69,9 +69,10 @@ def _audit(db: Session, review: ClaimReview, actor: str, action: str, *, prev_st
                             comment=comment, review_version=review.record_version, created_at=utcnow()))
 
 
-def _create(db: Session, run: MlPredictionRun, xgb_risk: str, actor: str, action: str, comment: str | None) -> ClaimReview:
+def _create(db: Session, run: MlPredictionRun, xgb_risk: str, actor: str, action: str, comment: str | None,
+            action_text: str | None = None) -> ClaimReview:
     r = ClaimReview(claim_id=run.claim_id, prediction_run_id=run.run_id, review_status=ReviewStatus.PENDING.value,
-                    reviewer_id=actor, proposed_action=proposed_action(db, run, xgb_risk), latest_comment=comment,
+                    reviewer_id=actor, proposed_action=action_text or proposed_action(db, run, xgb_risk), latest_comment=comment,
                     created_at=utcnow(), updated_at=utcnow(), record_version=1)
     db.add(r)
     db.flush()
@@ -87,8 +88,15 @@ def _xgb_risk(db: Session, run_id: str) -> str:
     return db.scalar(select(MlPredictionResult.risk_level).where(MlPredictionResult.run_id == run_id, MlPredictionResult.model_name == XG))
 
 
-def create_review(db: Session, run_id: str, actor_id: str, comment: str | None) -> tuple[dict, bool]:
+def create_review(db: Session, run_id: str, actor_id: str, comment: str | None, action_text: str | None = None) -> tuple[dict, bool]:
+    """`action_text`: a validated proposed action from the agent workflow. It is stored on the review and in the CREATED audit
+    event, so the human reviews exactly that text. Without it, the pre-submission rule is used (queue behaviour unchanged)."""
     _actor(actor_id)
+    if action_text is not None:
+        action_text = action_text.strip()
+        if not 3 <= len(action_text) <= 500:
+            raise ApiError(422, "invalid_action", "proposed action must be 3 to 500 characters.")
+        comment = f"{comment or ''} [Proposed action under review: {action_text}]".strip()
     run = db.get(MlPredictionRun, run_id)
     if run is None:
         raise ApiError(404, "prediction_not_found", f"Prediction run {run_id} does not exist.")
@@ -97,13 +105,15 @@ def create_review(db: Session, run_id: str, actor_id: str, comment: str | None) 
                                               "What-if predictions are exploratory.")
     existing = db.scalar(select(ClaimReview).where(ClaimReview.prediction_run_id == run_id))
     if existing:
+        if action_text is not None and existing.proposed_action != action_text:
+            raise ApiError(409, "action_mismatch", "The existing review for this prediction holds a different proposed action; it is not overwritten.")
         return get_review(db, existing.review_id), False                      # idempotent per saved prediction
     open_r = _open_review_for_claim(db, run.claim_id)
     if open_r:
         raise ApiError(409, "duplicate_open_review", f"Claim {run.claim_id} already has an open review (#{open_r.review_id}).",
                        {"review_id": open_r.review_id})
     try:
-        r = _create(db, run, _xgb_risk(db, run_id), actor_id, "CREATED", comment)
+        r = _create(db, run, _xgb_risk(db, run_id), actor_id, "CREATED", comment, action_text)
         db.commit()
     except IntegrityError:
         db.rollback()

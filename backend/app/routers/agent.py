@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy.orm import Session
 
-from app.agent import runner, viz
+from app.agent import architecture, runner, viz
 from app.agent.tools import TOOLS
 from app.config import Settings, get_settings
 from app.database import get_db
@@ -31,6 +31,11 @@ class ResumeRequest(BaseModel):
 @router.get("/tools")
 def tools() -> dict:
     return {"tools": [t.describe() for t in TOOLS.values()]}
+
+
+@router.get("/architecture")
+def agent_architecture() -> dict:
+    return architecture.architecture()
 
 
 @router.get("/graph")
