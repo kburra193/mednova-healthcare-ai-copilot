@@ -63,6 +63,7 @@ Each phase lists goals, deliverables and an exit check. "Exit check" is what we 
 - **Exit check:** retrieval and groundedness are measured against the first test cases (T-01, T-06, T-07, T-11).
 
 ### Phase 4 – Agents with LangGraph
+- **Status (as built):** implemented as a single LangGraph workflow with typed tools and a human gate rather than the supervisor/multi-agent plan below; see [docs/14-agentic-workflow.md](14-agentic-workflow.md). The 4a–4d split was not followed. Appeal drafting was not built.
 - **Goals:** build up in steps rather than all at once.
 - **Deliverables:** (4a) one drafting workflow as a graph, (4b) add the validation agent, (4c) add claims, policy and denial analysis agents, (4d) add supervisor and orchestrator. State schema, bounded retries, checkpointing.
 - **Exit check:** at each step we compare against the simpler previous version and keep the added complexity only if it improves measured results.

@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     chroma_dir: str = str(BACKEND_DIR / "data" / "chroma")          # generated, git-ignored
     policies_dir: str = str(BACKEND_DIR / "knowledge" / "policies")
     eval_dir: str = str(BACKEND_DIR / "knowledge" / "eval")
+    # ---- Phase 4: agent workflow ----
+    checkpoint_db: str = str(BACKEND_DIR / "data" / "agent_checkpoints.db")   # LangGraph checkpoints (generated, git-ignored)
+    agent_max_tool_calls: int = 12
+    agent_time_budget_s: float = 150.0
+    agent_recursion_limit: int = 25
     chunk_size: int = 700            # characters
     chunk_overlap: int = 100
     top_k: int = 4

@@ -11,6 +11,7 @@ const NAV = [
   { to: "/reviews", label: "Claims Review", icon: "✓", end: false },
   { to: "/policies", label: "Policy Knowledge Base", icon: "▤", end: false },
   { to: "/copilot", label: "AI Copilot", icon: "✦", end: false },
+  { to: "/agent", label: "Agent Workflow", icon: "⇄", end: false },
 ];
 const PLANNED = ["Appeals", "Approvals"];
 
@@ -32,7 +33,7 @@ export function Layout() {
           <p className="nav-group">Planned (not built)</p>
           {PLANNED.map((p) => <span key={p} className="nav-item disabled" aria-disabled="true">{p}</span>)}
         </nav>
-        <div className="sidebar-foot">Phase 3 · Local LLM + RAG<br />Synthetic data only</div>
+        <div className="sidebar-foot">Phase 4 · LangGraph agent workflow<br />Synthetic data only</div>
       </aside>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <div className="main">

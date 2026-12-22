@@ -134,3 +134,8 @@ AUDIT_TRIGGERS = [
 ]
 
 OPERATIONAL_TABLES = [MlPredictionRun.__table__, MlPredictionResult.__table__, ClaimReview.__table__, ClaimReviewAudit.__table__]
+
+
+def _agent_tables():  # imported lazily: models_agent imports this module
+    from app.models_agent import AgentRun, AgentWorkItem
+    return [AgentRun.__table__, AgentWorkItem.__table__]

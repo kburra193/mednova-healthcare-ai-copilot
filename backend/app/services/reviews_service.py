@@ -41,21 +41,25 @@ def _actor(actor_id: str | None, field: str = "actor_id"):
                        [{"field": field, "message": "Choose one of: " + ", ".join(sorted(REVIEWER_IDS))}])
 
 
-def proposed_action(db: Session, run: MlPredictionRun, xgb_risk: str) -> str:
-    """Deterministic, explainable rule (not an LLM). Stored on the review when it is created."""
-    s = json.loads(run.input_snapshot)
-    lim = db.execute(text("SELECT timely_filing_days, requires_authorization FROM claim_features WHERE claim_id=:c"),
-                     {"c": run.claim_id}).first()
-    limit, needs_auth = (lim[0], bool(lim[1])) if lim else (None, False)
-    if needs_auth and s["authorization_status"] == "NOT_OBTAINED":
+def proposed_action_from(snapshot: dict, filing_limit: int | None, needs_auth: bool, xgb_risk: str) -> str:
+    """Deterministic, explainable rule (not an LLM). Shared by review creation and the agent workflow."""
+    if needs_auth and snapshot["authorization_status"] == "NOT_OBTAINED":
         return "Obtain prior authorization before submission"
-    if limit and s["submission_lag_days"] > limit:
+    if filing_limit and snapshot["submission_lag_days"] > filing_limit:
         return "Escalate: submission already exceeds the payer filing limit"
-    if limit and s["submission_lag_days"] / limit >= 0.8:
+    if filing_limit and snapshot["submission_lag_days"] / filing_limit >= 0.8:
         return "Submit promptly: approaching the payer filing limit"
     if xgb_risk == "HIGH":
         return "Review coding and documentation before submission"
     return "Routine submission; no preventive action proposed"
+
+
+def proposed_action(db: Session, run: MlPredictionRun, xgb_risk: str) -> str:
+    s = json.loads(run.input_snapshot)
+    lim = db.execute(text("SELECT timely_filing_days, requires_authorization FROM claim_features WHERE claim_id=:c"),
+                     {"c": run.claim_id}).first()
+    limit, needs_auth = (lim[0], bool(lim[1])) if lim else (None, False)
+    return proposed_action_from(s, limit, needs_auth, xgb_risk)
 
 
 def _audit(db: Session, review: ClaimReview, actor: str, action: str, *, prev_status=None, new_status=None,

@@ -61,8 +61,10 @@ See [docs/01-client-profile.md](docs/01-client-profile.md).
 | Denial Risk page: prediction form, risk level, explanation, model comparison, KPI cards, confusion matrix, importance and calibration charts | **Implemented** (Phase 2) |
 | Authentication / roles, writes, audit log | Planned (Phase 8, not built) |
 | Model monitoring, drift detection, model registry, per-payer fairness slices | Planned (not built) |
-| LLMs, RAG, payer policy search (Phase 3), LangGraph agents (Phase 4), MCP (Phase 5) | Planned (not built) |
-| Appeal drafting (Phase 4), human approval workflow (Phase 6) | Planned (not built) |
+| Local LLM, RAG, payer policy search | **Implemented** (Phase 3) |
+| LangGraph agent workflow with typed tools, validated recommendation, human-in-the-loop pause/resume | **Implemented** (Phase 4, awaiting review) |
+| MCP tool layer (Phase 5) | Planned (not built) |
+| Appeal drafting, enterprise approval workflow (Phase 6) | Planned (not built) |
 | Simulated Epic Clarity / Snowflake / SharePoint / Qlik / ServiceNow | Planned (Phase 6, not built) |
 | Frontend automated tests (Phases 7 and 10), Docker (Phase 9), CI/CD (Phase 10), AWS design (Phase 11) | Planned (not built) |
 
@@ -189,7 +191,7 @@ Added on top of Phase 2 (see [docs/12-operational-writeback.md](docs/12-operatio
 * Existing databases: run `.\.venv\Scripts\python.exe -m scripts.ensure_schema` (also runs at API startup) and, for an existing model, `-m scripts.build_eval_extras`. Restart the backend.
 * Verification: 123 backend tests passed; frontend production build passed; scripted headless-browser run (script kept outside the repository): 30 checks passed and 1 failed, and the failure was a capitalization error in my script (it looked for "Logistic regression", the UI correctly shows "Logistic Regression"). A re-run with the corrected text passed, so the UI was correct. Not automated in the repository: the browser checks are manual/scripted outside it.
 
-## Phase 3: Local LLM, Embeddings and RAG (awaiting review)
+## Phase 3: Local LLM, Embeddings and RAG (committed)
 
 Details, diagrams, evaluation and limitations: [docs/13-rag-knowledge-base.md](docs/13-rag-knowledge-base.md). Fictional documents only; the LLM runs locally through Ollama (`qwen2.5:1.5b` chat, `all-minilm` embeddings, ChromaDB index in `backend/data/chroma`, git-ignored and rebuildable).
 
@@ -264,8 +266,20 @@ What the tests cover: record counts and denial rate, data consistency constraint
 | [docs/08-implementation-plan.md](docs/08-implementation-plan.md) | Incremental phases from skeleton to CI/CD |
 | [docs/09-interview-star-guide.md](docs/09-interview-star-guide.md) | Beginner-friendly STAR study guide and interview Q&A |
 | [docs/10-synthetic-data-assumptions.md](docs/10-synthetic-data-assumptions.md) | Phase 1 data-generation assumptions, units, leakage control |
+| [docs/14-agentic-workflow.md](docs/14-agentic-workflow.md) | Phase 4: LangGraph workflow, tools, who decides what (LLM vs rules), checkpoints, human-in-the-loop, limitations |
 | [docs/13-rag-knowledge-base.md](docs/13-rag-knowledge-base.md) | Phase 3: LLM/embedding/RAG concepts, architecture, measured evaluation, limitations, STAR |
 | [docs/11-machine-learning.md](docs/11-machine-learning.md) | Phase 2: denial-risk model objective, terminology, data preparation, training, measured results, explainability, serving, limitations, STAR explanation |
+
+## Phase 4: Agentic workflow with LangGraph (implemented)
+
+Details: [docs/14-agentic-workflow.md](docs/14-agentic-workflow.md). A real LangGraph `StateGraph` with nine typed tools, conditional routing by intent, a validated structured recommendation, SQLite checkpoints and a human approval gate.
+
+* **Who decides what:** the local LLM classifies intent (with a rule-based fallback) and words the summary/steps; **rules** choose tools, validate evidence and citations, decide whether any write happens, and compute the proposed action. The LLM never calls tools or writes.
+* New page **Agent Workflow** (`/agent`); endpoints under `/api/v1/agent` (`runs`, `runs/{id}`, `runs/{id}/resume`, `tools`).
+* Writes happen only if you tick *Submit for human review*: the prediction is saved and a **PENDING** review is created, then the run **pauses**. Approve / Reject / Needs Review (here or in Claims Review) resumes it; approval only opens an **internal work item**. Nothing external is contacted.
+* Setup: `cd backend; .\.venv\Scripts\python.exe -m pip install -r requirements.txt` (adds `langgraph`, `langgraph-checkpoint-sqlite`), restart the backend (it creates the new tables).
+* Demo: "Investigate claim CLM-0000356, explain the risk, find relevant insurance policies, recommend the next action and submit the recommendation for human review."
+* Limits: the graph-logic tests use a scripted LLM stand-in; the real model was checked by one manual run, not a formal evaluation. Checkpoints are single-node SQLite. Not production-ready.
 
 ## Target Architecture (eventual, not built)
 

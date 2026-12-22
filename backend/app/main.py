@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from app.database import get_engine
 from app.db_init import ensure_operational_schema
-from app.routers import claims, dashboard, health, ml, predictions, rag, reviews
+from app.routers import agent, claims, dashboard, health, ml, predictions, rag, reviews
 
 
 @asynccontextmanager
@@ -36,7 +36,7 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)                       # /health
     app.include_router(health.router, prefix="/api/v1")     # /api/v1/health
-    for r in (dashboard.router, claims.router, ml.router, predictions.router, reviews.router, rag.router):
+    for r in (dashboard.router, claims.router, ml.router, predictions.router, reviews.router, rag.router, agent.router):
         app.include_router(r, prefix="/api/v1")
     return app
 
