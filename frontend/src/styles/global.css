@@ -184,3 +184,4 @@ td.wrap { white-space: normal; min-width: 160px; max-width: 240px; }
 .at-software { border-color: var(--slate-400, #94a3b8); background: var(--slate-100); } .at-model { border-color: #2a6fdb; background: #e1edff; }
 .at-storage { border-style: dashed; border-color: var(--slate-500, #64748b); background: var(--white); } .at-runtime { border-style: dashed; border-color: #7a4fd0; background: #f6f2fd; }
 .lg.at-human, .lg.at-llm_component, .lg.at-service, .lg.at-orchestrator, .lg.at-software, .lg.at-model, .lg.at-storage, .lg.at-runtime { border-width: 2px; }
+.at-mcp { border-color: #7a4fd0; background: #efe8fb; border-style: dashed; } .at-toolset { border-color: #7a4fd0; background: #fff; }

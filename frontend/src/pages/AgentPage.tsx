@@ -19,6 +19,7 @@ export function AgentPage() {
   const [q, setQ] = useState(DEMO);
   const [submit, setSubmit] = useState(true);
   const [actor, setActor] = useState("analyst_01");
+  const [useMcp, setUseMcp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [run, setRun] = useState<Run | null>(null);
@@ -28,7 +29,7 @@ export function AgentPage() {
 
   async function start() {
     setBusy(true); setErr(null); setRun(null);
-    try { setRun(await apiPost<Run>("/api/v1/agent/runs", { question: q, submit_for_review: submit, actor_id: actor })); }
+    try { setRun(await apiPost<Run>("/api/v1/agent/runs", { question: q, submit_for_review: submit, actor_id: actor, use_mcp: useMcp })); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
   async function decide(decision: string | null) {
@@ -55,6 +56,7 @@ export function AgentPage() {
             <textarea rows={4} aria-label="Agent request" maxLength={1000} value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="filters">
               <label className="check"><input type="checkbox" checked={submit} onChange={(e) => setSubmit(e.target.checked)} /> Submit the recommendation for human review</label>
+              <label className="check"><input type="checkbox" checked={useMcp} onChange={(e) => setUseMcp(e.target.checked)} aria-label="Use MCP" /> Run claim lookup and policy search through the MCP server (read-only)</label>
               <select aria-label="Requesting analyst" value={actor} onChange={(e) => setActor(e.target.value)}>{["analyst_01", "analyst_02", "analyst_03"].map((a) => <option key={a}>{a}</option>)}</select>
             </div>
             <div className="filters"><button className="btn" onClick={start} disabled={busy || q.trim().length < 3}>{busy ? "Working… (local model, up to ~1 min)" : "Run workflow"}</button>
@@ -125,8 +127,8 @@ function ToolsTab({ run }: { run: Run | null }) {
         <ol>{run.trace.map((t, i) => <li key={i}><span className={`pill ${t.decision_by === "llm" ? "pill-synthetic" : ""}`}>{WHO[t.decision_by] ?? t.decision_by}</span> <strong>{t.node}</strong> <span className="muted">{t.detail}</span></li>)}</ol>
       </Card>
       <Card title="Tool calls" subtitle="Validated input and output; latency per call.">
-        <table className="table"><thead><tr><th>Node</th><th>Tool</th><th>Access</th><th>Status</th><th>ms</th></tr></thead><tbody>
-          {run.tool_calls.map((c, i) => <tr key={i}><td>{c.node}</td><td>{c.tool}</td><td>{c.access}</td><td>{c.status}{c.error ? `: ${c.error.code}` : ""}</td><td>{c.latency_ms}</td></tr>)}</tbody></table>
+        <table className="table"><thead><tr><th>Node</th><th>Tool</th><th>Mode</th><th>Access</th><th>Status</th><th>ms</th></tr></thead><tbody>
+          {run.tool_calls.map((c, i) => <tr key={i}><td>{c.node}</td><td>{c.tool}</td><td><span className={`pill ${c.mode === "mcp" ? "pill-synthetic" : ""}`}>{c.mode ?? "direct"}</span></td><td>{c.access}</td><td>{c.status}{c.error ? `: ${c.error.code}` : ""}</td><td>{c.latency_ms}</td></tr>)}</tbody></table>
         {run.tool_calls.length === 0 && <p className="muted">No tool calls in this run.</p>}
       </Card>
     </div>

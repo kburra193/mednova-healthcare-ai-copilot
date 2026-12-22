@@ -64,7 +64,7 @@ def execution(state: dict, paused: bool, status: str) -> dict:
     for n in NODE_META:
         t = [x for x in trace if x["node"] == n]
         tc = [{"tool": c["tool"], "access": c["access"], "status": c["status"], "latency_ms": c["latency_ms"], "input": _short(c.get("input", {})),
-               "output": c.get("output"), "error": c["error"]} for c in calls if c.get("node") == n]
+               "output": c.get("output"), "error": c["error"], "mode": c.get("mode", "direct"), "server_latency_ms": c.get("server_latency_ms")} for c in calls if c.get("node") == n]
         details[n] = {"status": nstat[n], "events": [{"decision_by": x["decision_by"], "detail": x["detail"]} for x in t], "tool_calls": tc,
                       "latency_ms": sum(c["latency_ms"] for c in tc) or None}
     return {"node_status": nstat, "path": path, "node_details": details,

@@ -91,13 +91,13 @@ def _run(db, graph, run_id, s, inp):
     return view(db, graph, run_id, s)
 
 
-def start_run(db: Session, s: Settings, question: str, submit_for_review: bool, actor_id: str, ollama=None, model_service=None) -> dict:
+def start_run(db: Session, s: Settings, question: str, submit_for_review: bool, actor_id: str, ollama=None, model_service=None, use_mcp: bool = False) -> dict:
     run_id = str(uuid.uuid4())
     db.add(AgentRun(run_id=run_id, question=(question or "")[:1000], status="running", actor_id=actor_id or "analyst_01", created_at=_now(), updated_at=_now()))
     db.commit()
     graph = get_graph(s.checkpoint_db)
     _attach(run_id, db, s, ollama, model_service)
-    return _run(db, graph, run_id, s, {"run_id": run_id, "question": question or "", "submit_for_review": bool(submit_for_review),
+    return _run(db, graph, run_id, s, {"run_id": run_id, "question": question or "", "submit_for_review": bool(submit_for_review), "use_mcp": bool(use_mcp),
                                        "actor_id": actor_id or "analyst_01", "tool_calls": [], "trace": [], "errors": []})
 
 

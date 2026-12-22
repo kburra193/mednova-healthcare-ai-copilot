@@ -543,4 +543,4 @@ def test_architecture_metadata_matches_real_nodes_and_tools():
 
 def test_architecture_endpoint(api):
     r = api.get("/api/v1/agent/architecture")
-    assert r.status_code == 200 and len(r.json()["components"]) == 14
+    assert r.status_code == 200 and len(r.json()["components"]) == 17

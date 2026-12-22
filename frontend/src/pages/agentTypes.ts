@@ -1,5 +1,5 @@
 export interface Trace { node: string; decision_by: string; detail: string }
-export interface ToolCall { tool: string; access: string; status: string; latency_ms: number; error: { code: string; message: string } | null; node?: string; input?: unknown; output?: string }
+export interface ToolCall { tool: string; access: string; status: string; latency_ms: number; error: { code: string; message: string } | null; node?: string; input?: unknown; output?: string; mode?: string; server_latency_ms?: number | null }
 export interface Cite { policy_id: string; section: string; title: string; similarity: number }
 export interface Rec {
   summary: string; investigation_steps: string[]; missing_information: string[]; citations: Cite[]; source: string; validation_issues: string[];

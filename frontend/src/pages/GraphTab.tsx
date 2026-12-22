@@ -98,7 +98,7 @@ function Inner({ topo, run }: { topo: Topology; run: Run | null }) {
             <p><span className={`pill src-pill-${info.decision_source}`}>{SRC[info.decision_source]?.label || "Boundary"}</span> <span className="pill">{STATUS[det?.status ?? "not_executed"] ?? det?.status}</span> {det?.latency_ms != null && <span className="pill">{det.latency_ms} ms (tool time)</span>}</p>
             {!run && <p className="muted">No run selected: showing topology only.</p>}
             {det?.events.map((e, i) => <p key={i}><span className="pill">{e.decision_by}</span> {e.detail}</p>)}
-            {det?.tool_calls.map((c, i) => <details key={i} className="cite"><summary><strong>{c.tool}</strong> ({c.access}) · {c.status} · {c.latency_ms} ms{c.error ? ` · ${c.error.code}` : ""}</summary>
+            {det?.tool_calls.map((c, i) => <details key={i} className="cite"><summary><strong>{c.tool}</strong> ({c.access}, {c.mode ?? "direct"}) · {c.status} · {c.latency_ms} ms{c.error ? ` · ${c.error.code}` : ""}</summary>
               <p className="muted">Validated input</p><pre className="pre">{String(typeof c.input === "string" ? c.input : JSON.stringify(c.input))}</pre>
               <p className="muted">Output (truncated)</p><pre className="pre">{c.output ?? "—"}</pre>{c.error && <p className="pill pill-bad">{c.error.message}</p>}</details>)}
             {det && det.events.length === 0 && det.tool_calls.length === 0 && <p className="muted">Not executed in this run.</p>}

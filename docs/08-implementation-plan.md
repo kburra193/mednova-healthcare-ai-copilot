@@ -69,6 +69,7 @@ Each phase lists goals, deliverables and an exit check. "Exit check" is what we 
 - **Exit check:** at each step we compare against the simpler previous version and keep the added complexity only if it improves measured results.
 
 ### Phase 5 – MCP tool layer
+- **Status (as built):** real stdio MCP server and client with seven read-only tools, MCP Integrations page and opt-in LangGraph use; see [docs/15-mcp-integration.md](15-mcp-integration.md). Per-agent allow-lists, ticket servers and a simulated ServiceNow connector were not built; tool accuracy tests are limited to protocol-level behaviour.
 - **Goals:** move tools behind MCP with permissions and logging.
 - **Deliverables:** MCP servers for claims queries, policy search and tickets, per-agent tool allow-lists, tool-call logging, tool accuracy tests.
 - **Exit check:** agents work only through MCP tools, and an unauthorised tool call is refused.

@@ -19,6 +19,7 @@ class RunRequest(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
     submit_for_review: bool = False          # the ONLY way a write can happen; never inferred by the LLM
     actor_id: str = "analyst_01"
+    use_mcp: bool = False                    # route get_claim_details and search_policies through the MCP server (read-only)
 
 
 class ResumeRequest(BaseModel):
@@ -50,7 +51,7 @@ def run_state_history(run_id: Uuid, db: Session = Depends(get_db), s: Settings =
 
 @router.post("/runs", status_code=201)
 def create_run(body: RunRequest, db: Session = Depends(get_db), s: Settings = Depends(get_settings)) -> dict:
-    return runner.start_run(db, s, body.question, body.submit_for_review, body.actor_id)
+    return runner.start_run(db, s, body.question, body.submit_for_review, body.actor_id, use_mcp=body.use_mcp)
 
 
 @router.get("/runs")

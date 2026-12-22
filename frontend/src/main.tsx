@@ -13,6 +13,7 @@ const ExplainTab = lz(() => import("./pages/risk/ExplainTab"), "ExplainTab");
 const EvaluationTab = lz(() => import("./pages/risk/EvaluationTab"), "EvaluationTab");
 const HistoryPage = lz(() => import("./pages/HistoryPage"), "HistoryPage");
 const PoliciesPage = lz(() => import("./pages/PoliciesPage"), "PoliciesPage");
+const McpPage = lz(() => import("./pages/McpPage"), "McpPage");
 const AgentPage = lz(() => import("./pages/AgentPage"), "AgentPage");
 const CopilotPage = lz(() => import("./pages/CopilotPage"), "CopilotPage");
 const ReviewsPage = lz(() => import("./pages/ReviewsPage"), "ReviewsPage");
@@ -40,6 +41,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="policies" element={<Suspense fallback={<Loading />}><PoliciesPage /></Suspense>} />
           <Route path="copilot" element={<Suspense fallback={<Loading />}><CopilotPage /></Suspense>} />
           <Route path="agent" element={<Suspense fallback={<Loading />}><AgentPage /></Suspense>} />
+          <Route path="mcp" element={<Suspense fallback={<Loading />}><McpPage /></Suspense>} />
           <Route path="reviews" element={<Suspense fallback={<Loading />}><ReviewsPage /></Suspense>} />
           <Route path="*" element={<div className="state"><strong>Page not found</strong></div>} />
         </Route>

@@ -15,6 +15,7 @@ import json
 import operator
 import re
 import sys
+import time
 from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -44,6 +45,7 @@ class AgentState(TypedDict, total=False):
     run_id: str
     question: str
     submit_for_review: bool
+    use_mcp: bool
     actor_id: str
     intent: str
     intent_source: str            # llm | rule_fallback | rule_override
@@ -74,11 +76,47 @@ def _ctx(state: AgentState) -> ToolContext:
     return CONTEXTS[state["run_id"]]
 
 
+# Read-only tools that may be executed through the MCP server when the run opts in (use_mcp). All others stay direct.
+MCP_ROUTED = ("get_claim_details", "search_policies")
+MCP_FACTORY = None     # callable returning an McpConnection; defaults to the app-wide connection (tests may override)
+
+
+def _use_mcp(state, name: str, args: dict, node: str):
+    """Execute a read-only tool through the real MCP client/server (JSON-RPC over stdio) and record it like any other tool call."""
+    from app.agent.tools import TOOLS
+    from app.mcp_client import McpClientError, get_connection
+    ctx = _ctx(state)
+    rec = {"tool": name, "access": "read", "status": "error", "latency_ms": 0, "error": None, "input": args, "mode": "mcp", "node": node}
+    t0 = time.perf_counter()
+    err = out = None
+    try:
+        if len(ctx.calls) >= ctx.max_calls:
+            raise ToolError("tool_budget_exceeded", f"Tool-call budget of {ctx.max_calls} exhausted.")
+        conn = (MCP_FACTORY or get_connection)()
+        res = conn.call_tool(name, args, timeout=max(5.0, min(120.0, ctx.time_left())))
+        if not res["ok"]:
+            raise ToolError(res["error"].get("code", "mcp_tool_error"), res["error"].get("message", "MCP tool error"))
+        out = TOOLS[name].output_model.model_validate(res["data"]).model_dump()      # re-validate what came over the wire
+        rec["status"], rec["output"], rec["server_latency_ms"] = "ok", json.dumps(out, default=str)[:500], res.get("server_latency_ms")
+    except ToolError as e:
+        err = {"tool": name, "code": e.code, "message": e.message}
+    except McpClientError as e:
+        err = {"tool": name, "code": e.code, "message": e.message}
+    except ValidationError:
+        err = {"tool": name, "code": "invalid_output", "message": "MCP tool output failed schema validation."}
+    rec["error"] = {"code": err["code"], "message": err["message"]} if err else None
+    rec["latency_ms"] = round((time.perf_counter() - t0) * 1000)
+    ctx.calls.append(rec)
+    return out, err, [rec]
+
+
 def _use(state, name: str, args: dict):
     """Run a tool; return (output|None, error|None, new call records)."""
     ctx = _ctx(state)
     n = len(ctx.calls)
     node = sys._getframe(1).f_code.co_name          # the graph node function that issued the call
+    if state.get("use_mcp") and name in MCP_ROUTED:
+        return _use_mcp(state, name, args, node)
     try:
         out = call_tool(ctx, name, args)
         err = None
@@ -180,7 +218,7 @@ def fetch_claim(state: AgentState) -> dict:
     out, err, calls = _use(state, "get_claim_details", {"claim_id": state["claim_id"]})
     if err:
         return {"tool_calls": calls, "errors": [err], "status": "failed", "trace": _t("fetch_claim", "tool", f"get_claim_details failed: {err['code']}")}
-    return {"claim_facts": out, "tool_calls": calls, "trace": _t("fetch_claim", "tool", f"get_claim_details ok ({calls[-1]['latency_ms']} ms)")}
+    return {"claim_facts": out, "tool_calls": calls, "trace": _t("fetch_claim", "tool", f"get_claim_details ok ({calls[-1]['latency_ms']} ms, execution mode: {calls[-1]['mode']})")}
 
 
 def route_after_fetch(state: AgentState) -> str:
@@ -244,7 +282,7 @@ def retrieve_policies(state: AgentState) -> dict:
                             "procedure_code": f["procedure_code"], "submission_lag_days": f["submission_lag_days"],
                             "timely_filing_days": f["timely_filing_days"], "payer": f["payer"]})
     return {"policy_evidence": evidence[:8], "policy_checks": chk, "tool_calls": calls_all, "errors": errs,
-            "trace": _t("retrieve_policies", "tool", f"search_policies x{len(calls_all)} -> {len(evidence)} passages above threshold")}
+            "trace": _t("retrieve_policies", "tool", f"search_policies x{len(calls_all)} ({', '.join(sorted({c['mode'] for c in calls_all})) or 'no'} mode) -> {len(evidence)} passages above threshold")}
 
 
 REC_SYSTEM = """You help a FICTIONAL hospital billing analyst. Use ONLY the CLAIM FACTS, MODEL ESTIMATE, POLICY CHECKS and <document> texts. Never invent claim

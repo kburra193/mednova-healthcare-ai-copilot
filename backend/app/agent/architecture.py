@@ -15,6 +15,8 @@ TYPES = {
     "model": "ML model",
     "storage": "Storage",
     "runtime": "Local model runtime",
+    "mcp": "MCP component (protocol boundary)",
+    "toolset": "Exposed tool set (read-only)",
 }
 
 COMPONENTS = [
@@ -27,6 +29,15 @@ COMPONENTS = [
     dict(id="orchestrator", name="Master Orchestrator (LangGraph)", type="orchestrator", responsibility="Runs the StateGraph: routing by intent, retry/iteration limits, checkpoints, pause and resume. Routing is deterministic code, not LLM choice.",
          technology="LangGraph StateGraph, SqliteSaver checkpoints", tools=[], nodes=["review_status", "final_response"], inputs="Typed workflow state", outputs="Updated state, checkpoints, final response",
          security="Recursion limit, tool-call and time budgets; state is JSON-serialisable and persisted."),
+    dict(id="mcp_client", name="MCP Client", type="mcp", responsibility="Official-SDK client inside the backend: starts the server subprocess, initializes the session, discovers tools, calls them with a timeout, and shuts the subprocess down.",
+         technology="Python mcp SDK (ClientSession + stdio_client), dedicated thread", tools=[], nodes=[], inputs="Tool name + JSON arguments", outputs="Structured result, round-trip latency, controlled errors",
+         security="Used only for read-only tools; startup/call timeouts; no silent fallback to direct calls when a run opted into MCP."),
+    dict(id="mcp_server", name="MCP Server (mednova-readonly)", type="mcp", responsibility="Exposes seven read-only tools over stdio JSON-RPC and runs each through the same validated tool layer the LangGraph workflow uses.",
+         technology="FastMCP (official Python SDK), stdio transport, local subprocess", tools=[], nodes=[], inputs="tools/list, tools/call (JSON Schema validated)", outputs="Structured content with server latency, or isError with a code",
+         security="Registers only read tools; no write, approval, SQL or filesystem capability; local process, no network listener."),
+    dict(id="mcp_tools", name="MCP-exposed read-only tools", type="toolset", responsibility="get_claim_details, search_claims, predict_denial_risk, explain_prediction, search_policies, investigate_claim_policy, get_review_status.",
+         technology="Annotated readOnlyHint=true, schemas published to clients", tools=["get_claim_details", "search_claims", "predict_denial_risk", "explain_prediction", "search_policies", "investigate_claim_policy", "get_review_status"],
+         nodes=[], inputs="Validated arguments", outputs="Typed results", security="save_prediction and create_review are deliberately NOT exposed; human approval cannot be reached through MCP."),
     dict(id="claims", name="Claims Specialist", type="service", responsibility="Verified claim facts and the recorded outcome; parameterised claim search; review status lookup.",
          technology="SQLAlchemy over SQLite (existing services)", tools=["get_claim_details", "search_claims", "get_review_status"], nodes=["fetch_claim", "review_status"],
          inputs="Validated claim id or fixed filters", outputs="ClaimFactsOut, SearchClaimsOut, ReviewOut", security="Read-only; no free SQL; limit <= 10."),
@@ -59,13 +70,17 @@ COMPONENTS = [
          technology="Ollama on 127.0.0.1", tools=[], nodes=[], inputs="Prompts, texts to embed", outputs="Generated text, vectors", security="Nothing leaves the machine; timeouts and clean 503s on failure."),
 ]
 
-EDGES = [("analyst", "ui_api", "asks / decides"), ("ui_api", "orchestrator", "runs, resumes"), ("orchestrator", "claims", "routes"), ("orchestrator", "ml", "routes"),
-         ("orchestrator", "policy", "routes"), ("orchestrator", "recommender", "routes"), ("orchestrator", "governance", "routes"),
-         ("governance", "human", "PENDING review"), ("human", "executor", "if APPROVED"), ("claims", "sqlite", "reads"), ("ml", "models", "loads"),
-         ("policy", "chroma", "queries"), ("policy", "ollama", "embeds"), ("recommender", "ollama", "generates"), ("governance", "sqlite", "writes review"),
-         ("executor", "sqlite", "writes work item")]
+# (source, target, label, mode) - mode: "flow" (logical), "direct" (in-process Python tool call), "mcp" (JSON-RPC over stdio via the MCP client/server)
+EDGES = [("analyst", "ui_api", "asks / decides", "flow"), ("ui_api", "orchestrator", "runs, resumes", "flow"),
+         ("orchestrator", "claims", "direct tool call", "direct"), ("orchestrator", "ml", "direct tool call", "direct"), ("orchestrator", "policy", "direct tool call", "direct"),
+         ("orchestrator", "recommender", "routes", "flow"), ("orchestrator", "governance", "routes", "flow"),
+         ("orchestrator", "mcp_client", "MCP-mediated (opt-in: claim lookup, policy search)", "mcp"), ("mcp_client", "mcp_server", "stdio JSON-RPC", "mcp"),
+         ("mcp_server", "mcp_tools", "exposes", "mcp"), ("mcp_tools", "claims", "same services", "mcp"), ("mcp_tools", "ml", "same services", "mcp"), ("mcp_tools", "policy", "same services", "mcp"),
+         ("governance", "human", "PENDING review (never via MCP)", "flow"), ("human", "executor", "if APPROVED", "flow"), ("claims", "sqlite", "reads", "flow"), ("ml", "models", "loads", "flow"),
+         ("policy", "chroma", "queries", "flow"), ("policy", "ollama", "embeds", "flow"), ("recommender", "ollama", "generates", "flow"), ("governance", "sqlite", "writes review", "flow"),
+         ("executor", "sqlite", "writes work item", "flow")]
 
 
 def architecture() -> dict:
-    return {"types": TYPES, "components": COMPONENTS, "edges": [{"source": a, "target": b, "label": l} for a, b, l in EDGES],
-            "note": "Logical grouping of the real nodes and tools. Only LLM-assisted components use a language model, and none selects tools or acts autonomously."}
+    return {"types": TYPES, "components": COMPONENTS, "edges": [{"source": a, "target": b, "label": l, "mode": m} for a, b, l, m in EDGES],
+            "note": "Logical grouping of the real nodes and tools. Only LLM-assisted components use a language model, and none selects tools or acts autonomously. MCP is a transport boundary, not an agent."}

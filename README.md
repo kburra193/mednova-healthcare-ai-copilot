@@ -63,7 +63,8 @@ See [docs/01-client-profile.md](docs/01-client-profile.md).
 | Model monitoring, drift detection, model registry, per-payer fairness slices | Planned (not built) |
 | Local LLM, RAG, payer policy search | **Implemented** (Phase 3) |
 | LangGraph agent workflow with typed tools, validated recommendation, human-in-the-loop pause/resume | **Implemented** (Phase 4, awaiting review) |
-| MCP tool layer (Phase 5) | Planned (not built) |
+| MCP server and client (stdio, 7 read-only tools), MCP Integrations page, opt-in MCP execution in the LangGraph workflow | **Implemented** (Phase 5) |
+| Simulated enterprise connectors (ServiceNow etc.) | Planned (not built) |
 | Appeal drafting, enterprise approval workflow (Phase 6) | Planned (not built) |
 | Simulated Epic Clarity / Snowflake / SharePoint / Qlik / ServiceNow | Planned (Phase 6, not built) |
 | Frontend automated tests (Phases 7 and 10), Docker (Phase 9), CI/CD (Phase 10), AWS design (Phase 11) | Planned (not built) |
@@ -266,6 +267,7 @@ What the tests cover: record counts and denial rate, data consistency constraint
 | [docs/08-implementation-plan.md](docs/08-implementation-plan.md) | Incremental phases from skeleton to CI/CD |
 | [docs/09-interview-star-guide.md](docs/09-interview-star-guide.md) | Beginner-friendly STAR study guide and interview Q&A |
 | [docs/10-synthetic-data-assumptions.md](docs/10-synthetic-data-assumptions.md) | Phase 1 data-generation assumptions, units, leakage control |
+| [docs/15-mcp-integration.md](docs/15-mcp-integration.md) | Phase 5: MCP concepts, server/client, security, limitations, Windows startup, STAR |
 | [docs/14-agentic-workflow.md](docs/14-agentic-workflow.md) | Phase 4: LangGraph workflow, tools, who decides what (LLM vs rules), checkpoints, human-in-the-loop, limitations |
 | [docs/13-rag-knowledge-base.md](docs/13-rag-knowledge-base.md) | Phase 3: LLM/embedding/RAG concepts, architecture, measured evaluation, limitations, STAR |
 | [docs/11-machine-learning.md](docs/11-machine-learning.md) | Phase 2: denial-risk model objective, terminology, data preparation, training, measured results, explainability, serving, limitations, STAR explanation |
@@ -282,6 +284,16 @@ Details: [docs/14-agentic-workflow.md](docs/14-agentic-workflow.md). A real Lang
 * Setup: `cd backend; .\.venv\Scripts\python.exe -m pip install -r requirements.txt` (adds `langgraph`, `langgraph-checkpoint-sqlite`), restart the backend (it creates the new tables).
 * Demo: "Investigate claim CLM-0000356, explain the risk, find relevant insurance policies, recommend the next action and submit the recommendation for human review."
 * Limits: the graph-logic tests use a scripted LLM stand-in; the real model was checked by one manual run, not a formal evaluation. Checkpoints are single-node SQLite. Not production-ready.
+
+## Phase 5: Model Context Protocol (implemented)
+
+Details: [docs/15-mcp-integration.md](docs/15-mcp-integration.md). A real MCP server (`python -m app.mcp_server`, official Python SDK, stdio) exposes **seven read-only tools** (`get_claim_details`, `search_claims`, `predict_denial_risk`, `explain_prediction`, `search_policies`, `investigate_claim_policy`, `get_review_status`) by reusing the existing validated tool layer. A real MCP client in the backend starts it as a subprocess and speaks JSON-RPC to it.
+
+* **MCP Integrations** page (`/mcp`): connect, discover tools and schemas, run a tool, see actual output, latencies and errors. REST facade: `/api/v1/mcp/*`.
+* **LangGraph:** tick *Run claim lookup and policy search through the MCP server* on the Agent page (`use_mcp`). Each tool call records `mode: mcp|direct`. No silent fallback. Writes and approvals are never exposed through MCP and stay behind human review.
+* **Architecture tab** now shows MCP client, server and tool set; MCP-mediated edges are purple dashed.
+* Setup: `pip install -r requirements.txt` (adds `mcp==1.30.0`), restart the backend.
+* Limits: stdio only, no authentication, serialized calls, cold start of a few seconds, only two workflow tools routed through MCP, **no ServiceNow or other enterprise connector was built**. Not production-ready.
 
 ## Target Architecture (eventual, not built)
 

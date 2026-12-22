@@ -186,7 +186,7 @@ def writes_allowed(ctx: ToolContext):
 def call_tool(ctx: ToolContext, name: str, args: dict) -> dict:
     """Validate input -> run -> validate output; record latency and outcome. Raises ToolError on any failure."""
     tool = TOOLS.get(name)
-    rec = {"tool": name, "access": tool.access if tool else "unknown", "status": "error", "latency_ms": 0, "error": None, "input": args}
+    rec = {"tool": name, "access": tool.access if tool else "unknown", "status": "error", "latency_ms": 0, "error": None, "input": args, "mode": "direct"}
     t0 = time.perf_counter()
     try:
         if tool is None:
