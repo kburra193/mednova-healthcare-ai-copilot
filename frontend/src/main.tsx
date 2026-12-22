@@ -4,6 +4,15 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { ClaimsPage } from "./pages/ClaimsPage";
 import { ClaimDetailPage } from "./pages/ClaimDetailPage";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const lz = (f: () => Promise<any>, k: string) => lazy(() => f().then((m) => ({ default: m[k] as React.ComponentType })));
+const RiskLayout = lz(() => import("./pages/risk/RiskLayout"), "RiskLayout");
+const PredictionTab = lz(() => import("./pages/risk/PredictionTab"), "PredictionTab");
+const ComparisonTab = lz(() => import("./pages/risk/ComparisonTab"), "ComparisonTab");
+const ExplainTab = lz(() => import("./pages/risk/ExplainTab"), "ExplainTab");
+const EvaluationTab = lz(() => import("./pages/risk/EvaluationTab"), "EvaluationTab");
+const HistoryPage = lz(() => import("./pages/HistoryPage"), "HistoryPage");
+const ReviewsPage = lz(() => import("./pages/ReviewsPage"), "ReviewsPage");
 import { Loading } from "./components/StateViews";
 import "./styles/global.css";
 
@@ -18,6 +27,14 @@ createRoot(document.getElementById("root")!).render(
           <Route index element={<Suspense fallback={<Loading />}><DashboardPage /></Suspense>} />
           <Route path="claims" element={<ClaimsPage />} />
           <Route path="claims/:claimId" element={<ClaimDetailPage />} />
+          <Route path="risk" element={<Suspense fallback={<Loading />}><RiskLayout /></Suspense>}>
+            <Route index element={<Suspense fallback={<Loading />}><PredictionTab /></Suspense>} />
+            <Route path="comparison" element={<Suspense fallback={<Loading />}><ComparisonTab /></Suspense>} />
+            <Route path="explain" element={<Suspense fallback={<Loading />}><ExplainTab /></Suspense>} />
+            <Route path="evaluation" element={<Suspense fallback={<Loading />}><EvaluationTab /></Suspense>} />
+          </Route>
+          <Route path="history" element={<Suspense fallback={<Loading />}><HistoryPage /></Suspense>} />
+          <Route path="reviews" element={<Suspense fallback={<Loading />}><ReviewsPage /></Suspense>} />
           <Route path="*" element={<div className="state"><strong>Page not found</strong></div>} />
         </Route>
       </Routes>

@@ -86,14 +86,20 @@ def _reason_weights(auth: str, late: bool, category: str, payer_type: str) -> di
 
 
 def create_schema(engine: Engine) -> None:
+    from app import models_ops  # noqa: F401  (registers operational tables on Base.metadata)
     Base.metadata.create_all(engine)
     with engine.begin() as conn:
         conn.execute(text(CLAIM_FEATURES_VIEW_SQL))
+        for ddl in models_ops.AUDIT_TRIGGERS:
+            conn.execute(text(ddl))
 
 
 def drop_schema(engine: Engine) -> None:
+    from app import models_ops  # noqa: F401
     with engine.begin() as conn:
         conn.execute(text("DROP VIEW IF EXISTS claim_features"))
+        conn.execute(text("DROP TRIGGER IF EXISTS trg_audit_no_update"))
+        conn.execute(text("DROP TRIGGER IF EXISTS trg_audit_no_delete"))
     Base.metadata.drop_all(engine)
 
 

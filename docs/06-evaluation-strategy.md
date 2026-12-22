@@ -1,6 +1,6 @@
 # 06 – Evaluation Strategy
 
-> **No system has been built, so there are NO measured results.** Every number below is a **PROPOSED TARGET**, a placeholder for discussion. Targets will be revised once baselines exist. Results will be recorded in a separate table that stays empty until real measurements are made. Data is synthetic, so measured results will describe performance on synthetic data only and must not be presented as real-world performance.
+> **Status:** only the **ML evaluation (section 3)** has been measured so far (Phase 2). Everything else (business KPIs, RAG, agent, latency and failure-handling metrics) is unbuilt and **not measured**. Numbers in the "Proposed target" columns are **placeholders for discussion**, not benchmarks. A "Measured" cell shows a real value only where a test was run, and it is flagged when a target was missed. Data is synthetic, so every measurement describes performance on synthetic data only and must not be presented as real-world performance.
 
 ## 1. Principles
 
@@ -33,13 +33,15 @@ All targets below are **placeholders**, not benchmarks. About 10% of the synthet
 
 | Metric | Why it matters | Proposed target | Measured |
 |---|---|---|---|
-| PR-AUC (average precision) | Main ranking metric for an imbalanced positive class | Clearly above the ~0.10 base rate and above the rule baseline | Not measured |
-| ROC-AUC | Overall ranking quality | Above the baseline | Not measured |
-| Recall (denied class) at the chosen threshold | Of claims that would be denied, how many we flag. Low recall means preventable denials are missed. | ≥ 0.60 | Not measured |
-| Precision (denied class) at the chosen threshold | Of claims flagged high-risk, how many are truly denied. Low precision wastes staff review time. | ≥ 0.35 | Not measured |
-| F1 | Balance of the two at the threshold | Report only | Not measured |
-| Calibration (Brier score, reliability curve) | A risk of 0.30 should mean about 30% are denied | Visibly calibrated | Not measured |
+| PR-AUC (average precision) | Main ranking metric for an imbalanced positive class | Clearly above the ~0.10 base rate and above the rule baseline | **Measured (test, synthetic): XGBoost 0.328, logistic regression 0.343, no-skill 0.107.** Above no-skill. No rule baseline was built, so that part is untested. XGBoost did not beat the logistic baseline |
+| ROC-AUC | Overall ranking quality | Above the baseline | **Measured (test): XGBoost 0.713, logistic regression 0.717.** XGBoost not above the baseline |
+| Recall (denied class) at the chosen threshold | Of claims that would be denied, how many we flag. Low recall means preventable denials are missed. | ≥ 0.60 | **Measured (test): XGBoost 0.297, logistic regression 0.270. Target NOT met** at the F1-optimal threshold (a lower threshold reaches 0.61 recall at 20% precision, see doc 11) |
+| Precision (denied class) at the chosen threshold | Of claims flagged high-risk, how many are truly denied. Low precision wastes staff review time. | ≥ 0.35 | **Measured (test): XGBoost 0.413, logistic regression 0.501.** Target met at that threshold, but jointly with the recall miss |
+| F1 | Balance of the two at the threshold | Report only | **Measured (test): XGBoost 0.345, logistic regression 0.351** |
+| Calibration (Brier score, reliability curve) | A risk of 0.30 should mean about 30% are denied | Visibly calibrated | **Measured (test): Brier 0.084 (XGBoost), expected calibration error 0.006.** Calibrated after Platt scaling on validation data. Raw class-weighted scores were not (Brier 0.200) |
 | Per-slice performance | By payer, hospital, procedure category (robustness and fairness) | No slice far below overall | Not measured |
+
+*Measured values are from model `denial-risk-v1-0a9cb281` on synthetic data and are explained in [11-machine-learning.md](11-machine-learning.md). They were not tuned toward these placeholder targets. They do not establish real-world accuracy.*
 
 Notes:
 - Report a **baseline** (for example a rule using authorization status and payer) alongside XGBoost, and a logistic regression.

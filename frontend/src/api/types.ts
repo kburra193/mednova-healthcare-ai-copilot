@@ -28,3 +28,94 @@ export interface SubmissionFeatures {
 }
 export interface ClaimOutcome { claim_status: ClaimStatus; denial_reason_code: string | null; denial_reason: string | null; denial_category: string | null; adjudication_date: string | null; paid_amount_usd: number | null }
 export interface ClaimDetail { claim_id: string; synthetic: boolean; submission_features: SubmissionFeatures; outcome: ClaimOutcome }
+
+// ---- Phase 2: pre-submission denial risk (mirrors backend/app/ml/schemas.py and metrics.json) ----
+export type RiskLevel = "LOW" | "MEDIUM" | "HIGH";
+export interface DenialRiskRequest {
+  hospital_id: string; payer_id: string; procedure_code: string; billed_amount_usd: number;
+  authorization_status: AuthorizationStatus; submission_lag_days: number; patient_age_band: string; place_of_service: string;
+}
+export interface Contribution { feature: string; value: string | number; contribution: number; direction: "increases_risk" | "decreases_risk" }
+export interface RiskBands { low_below: number; high_at_or_above: number; definition: string }
+export interface DenialRiskResponse {
+  denial_probability: number; risk_level: RiskLevel; decision_threshold: number; risk_bands: RiskBands;
+  model_version: string; model_name: string; disclaimer: string;
+  explanation: { method: string; base_value_log_odds: number; model_log_odds: number; contributions: Contribution[]; note: string };
+}
+export interface SplitInfo { rows: number; denied: number; from: string; to: string }
+export interface ModelInfo {
+  model_version: string; primary_model: string; baseline_model: string; created_at_utc: string; target: string;
+  features: { categorical: string[]; numeric: string[]; all: string[] }; excluded_from_inputs: Record<string, string>;
+  splits: { method: string; validation_starts: string; test_starts: string; note: string;
+    train: SplitInfo; validation: SplitInfo; test: SplitInfo; purged_unknown_outcome_train: number; purged_unknown_outcome_validation: number; excluded_pending_claims: number };
+  training_denial_rate: number; decision_threshold: number; risk_bands: RiskBands; libraries: Record<string, string>; disclaimer: string;
+  input_options: { hospitals: Option[]; payers: Option[]; procedures: Option[]; patient_age_bands: string[]; places_of_service: string[]; authorization_statuses: string[] };
+}
+export interface Confusion { tn: number; fp: number; fn: number; tp: number }
+export interface SplitMetrics {
+  n: number; positives: number; prevalence: number; threshold: number; accuracy: number; precision: number; recall: number; f1: number;
+  roc_auc: number; pr_auc: number; no_skill_pr_auc: number; confusion_matrix: Confusion; flagged_share: number;
+  calibration: { brier_calibrated: number; brier_raw: number; ece_calibrated: number; bins: { mean_predicted: number; observed_rate: number; count: number }[] };
+}
+export interface ModelMetrics {
+  decision_threshold: number; validation: SplitMetrics; test: SplitMetrics;
+  selected_on_validation: { params: Record<string, number>; val_pr_auc: number }[];
+  test_threshold_sweep: { threshold: number; precision: number; recall: number; f1: number; flagged_share: number; false_positives: number; false_negatives: number }[];
+}
+export interface ImportanceRow { feature: string; importance: number; std?: number }
+export interface MetricsResponse {
+  model_version: string; disclaimer: string; selection_note: string;
+  models: { logistic_regression: ModelMetrics; xgboost: ModelMetrics };
+  importance: { xgboost_gain: ImportanceRow[]; permutation_pr_auc_drop_validation: ImportanceRow[] };
+}
+
+// ---- Phase 2 enhancement: comparison, SHAP, saved predictions, reviews ----
+export interface ModelResult {
+  model_name: "xgboost" | "logistic_regression"; model_label: string; model_version: string; probability: number; risk_level: RiskLevel;
+  decision_threshold: number; risk_bands: RiskBands; latency_ms: number; raw_log_odds: number | null;
+  explanation: Explanation | null; explanation_ms?: number | null;
+}
+export interface Explanation {
+  method: string; units: string; base_value_log_odds: number; sum_of_contributions: number; model_log_odds: number; additivity_error: number;
+  contributions: { feature: string; label: string; value: string | number; contribution: number; direction: "increases_risk" | "decreases_risk" }[]; note: string;
+}
+export interface Comparison {
+  input: Record<string, string | number>; results: ModelResult[];
+  difference: { xgboost_minus_logistic_probability: number; absolute_points: number; risk_levels_agree: boolean }; disclaimer: string;
+}
+export interface Curves {
+  split: string; n: number; positives: number; model_version: string; no_skill: { roc_auc: number; pr_precision: number };
+  models: Record<"xgboost" | "logistic_regression", { roc: { fpr: number[]; tpr: number[] }; pr: { recall: number[]; precision: number[] }; roc_auc: number; pr_auc: number }>;
+}
+export interface ShapGlobal {
+  method: string; units: string; population: string; sample_size: number; population_size: number; seed: number; additivity_max_abs_error: number;
+  note: string; model_version: string;
+  features: { feature: string; label: string; mean_abs_shap: number; is_numeric: boolean }[];
+  beeswarm: Record<string, [number, number | null, number | string][]>;
+}
+export interface SavedResult { model_name: "xgboost" | "logistic_regression"; model_version: string; probability: number; risk_level: RiskLevel; decision_threshold: number; latency_ms: number; raw_log_odds: number | null; explanation?: Explanation | null }
+export interface PredictionRow {
+  run_id: string; claim_id: string | null; prediction_type: "ORIGINAL_CLAIM" | "WHAT_IF"; hospital_id: string; payer_id: string; created_at: string;
+  input_snapshot: Record<string, string | number>; logistic_regression: SavedResult; xgboost: SavedResult;
+}
+export interface PredictionDetail { run_id: string; claim_id: string | null; prediction_type: "ORIGINAL_CLAIM" | "WHAT_IF"; created_at: string; input_snapshot: Record<string, string | number>; results: SavedResult[]; created?: boolean }
+export interface PageOf<T> { items: T[]; total: number; page: number; page_size: number; total_pages: number }
+export interface PredictionSummary {
+  total_runs: number; by_type: Record<string, number>; risk_distribution: Record<"xgboost" | "logistic_regression", Record<RiskLevel, number>>;
+  volume_by_day: { date: string; runs: number }[]; average_probability: Record<string, number>; risk_level_agreement_rate: number | null;
+}
+export type ReviewStatus = "PENDING" | "APPROVED" | "REJECTED" | "NEEDS_REVIEW";
+export interface ReviewItem {
+  review_id: number; claim_id: string; prediction_run_id: string; hospital_id: string; hospital_name: string; payer_id: string; payer_name: string;
+  procedure_code: string; billed_amount_usd: number; lr_probability: number; xgb_probability: number; risk_level: RiskLevel; lr_risk_level: RiskLevel;
+  proposed_action: string; review_status: ReviewStatus; assigned_analyst_id: string | null; reviewer_id: string | null; decision_reason: string | null;
+  latest_comment: string | null; created_at: string; updated_at: string; record_version: number;
+}
+export interface AuditEvent { audit_id: number; actor_id: string; action_type: string; previous_status: string | null; new_status: string | null; previous_assignee: string | null; new_assignee: string | null; comment: string | null; review_version: number; created_at: string }
+export interface ReviewDetail extends ReviewItem { prediction: PredictionDetail; decisions: AuditEvent[] }
+export interface ReviewKpis {
+  total_reviews: number; reviewed: number; pending: number; approved: number; rejected: number; needs_review: number;
+  status_distribution: Record<ReviewStatus, number>; by_hospital: { hospital_id: string; reviews: number }[];
+  reviewed_risk_distribution: Record<RiskLevel, number>; activity_by_day: { date: string; created: number; decisions: number; other: number }[]; definition: string;
+}
+export interface Reviewer { id: string; name: string; role: string }

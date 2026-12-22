@@ -1,6 +1,6 @@
 # 08 – Implementation Plan
 
-> **PROPOSED plan. Nothing is implemented.** We proceed **one phase at a time** and each phase needs explicit approval before it starts. Phase contents may change as we learn. No time estimates are given because we have no basis for them. All data is synthetic and all external systems are simulated.
+> **PROPOSED plan.** Phases 0, 1 and 2 are done (Phase 2 awaits review). Phases 3 onward are **not implemented**. We proceed **one phase at a time** and each phase needs explicit approval before it starts. Phase contents may change as we learn. No time estimates are given because we have no basis for them. All data is synthetic and all external systems are simulated.
 
 ## Technology Stack (proposed)
 
@@ -28,7 +28,7 @@ Numbering is the single source of truth used by the README. Phase 1 consolidates
 |---|---|---|---|
 | 0 | Documentation and discovery | The documentation set in `docs/` | Complete (committed) |
 | 1 | Full-stack foundation | Synthetic claims data, FastAPI + SQLite backend, React + TypeScript dashboard | Implemented |
-| 2 | Pre-submission denial risk model | XGBoost model with baseline and metrics | Not started |
+| 2 | Pre-submission denial risk model | XGBoost model with baseline and metrics | Implemented, awaiting review (see [11-machine-learning.md](11-machine-learning.md)) |
 | 3 | Local LLM and RAG | Ollama, local embeddings, ChromaDB, cited answers | Not started |
 | 4 | Agents with LangGraph | Single-agent draft first, then supervisor and specialists | Not started |
 | 5 | MCP tool layer | Claims, policy and ticket tools behind MCP | Not started |
@@ -49,7 +49,8 @@ Each phase lists goals, deliverables and an exit check. "Exit check" is what we 
 - **Not delivered (moved to later phases):** synthetic payer policy documents and clinical notes (Phase 3), authentication and roles (Phase 8), frontend automated tests (Phases 7 and 10), the work queue ranked by deadline (AC-07, Phase 6).
 - **Exit check:** the README records measured verification results and their limits.
 
-### Phase 2 – Pre-submission denial risk model (XGBoost)
+### Phase 2 – Pre-submission denial risk model (XGBoost) (implemented, awaiting review)
+- **As built:** all deliverables below were delivered, plus a Denial Risk page in the frontend, per-prediction TreeSHAP explanations and Platt probability calibration. Measured results and the finding that XGBoost did not outperform the logistic baseline are in [11-machine-learning.md](11-machine-learning.md). The per-slice metrics listed in doc 06 were **not** built (deferred).
 - **Use case:** estimate, before a claim is submitted, the probability that it will be denied. Appeal-success prediction is out of scope.
 - **Goals:** learn the end-to-end ML workflow honestly, with no leakage.
 - **Deliverables:** feature pipeline reading only the `claim_features` view, labels from `claim_outcomes` (pending claims excluded), time-based train/test split, baseline rule model and logistic regression, XGBoost model, PR-AUC / precision / recall / calibration report, per-slice metrics, a leakage test, a model card stating that the data is synthetic and the labels rule-generated, and an API endpoint for scoring.

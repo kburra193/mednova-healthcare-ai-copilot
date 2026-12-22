@@ -43,3 +43,36 @@ def sql(engine):
             return conn.execute(text(query), params).all()
 
     return run
+
+
+# ----------------------------- Phase 2 (ML) fixtures -----------------------------
+from pathlib import Path  # noqa: E402
+
+from app.ml.service import ModelService, get_model_service  # noqa: E402
+from app.ml.training import TrainConfig, train  # noqa: E402
+
+
+@pytest.fixture(scope="session")
+def trained(engine, tmp_path_factory):
+    """Train once (fast search) on the full 50,000-claim test database into a throwaway folder."""
+    root = tmp_path_factory.mktemp("models")
+    return train(engine, root, TrainConfig(seed=42, fast=True)), root
+
+
+@pytest.fixture(scope="session")
+def ml_client(engine, trained):
+    result, _ = trained
+    app = create_app()
+    SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    svc = ModelService(result.model_dir)
+
+    def _get_db():
+        db = SessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = _get_db
+    app.dependency_overrides[get_model_service] = lambda: svc
+    return TestClient(app)

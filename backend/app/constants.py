@@ -33,3 +33,24 @@ class SortDir(str, Enum):
 CENTS_PER_USD = 100
 
 CLAIM_ID_PATTERN = r"^CLM-\d{7}$"
+
+
+class PredictionType(str, Enum):
+    ORIGINAL_CLAIM = "ORIGINAL_CLAIM"  # features exactly match the stored claim
+    WHAT_IF = "WHAT_IF"                # modified or hand-entered features (the database claim is never changed)
+
+
+class ReviewStatus(str, Enum):
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"          # the analyst approves the PROPOSED PREVENTIVE ACTION. Not an insurer's approval.
+    REJECTED = "REJECTED"          # the analyst rejects the proposed action
+    NEEDS_REVIEW = "NEEDS_REVIEW"  # needs further investigation
+
+
+# Allowed human-driven status changes. A "transition" to the same status is not allowed (use a comment instead).
+REVIEW_TRANSITIONS: dict[str, set[str]] = {
+    "PENDING": {"APPROVED", "REJECTED", "NEEDS_REVIEW"},
+    "NEEDS_REVIEW": {"APPROVED", "REJECTED", "PENDING"},
+    "APPROVED": {"NEEDS_REVIEW"},   # a decision can only be reopened, not flipped directly
+    "REJECTED": {"NEEDS_REVIEW"},
+}

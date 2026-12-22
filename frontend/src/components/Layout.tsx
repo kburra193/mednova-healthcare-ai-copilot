@@ -6,8 +6,11 @@ import type { HealthResponse } from "../api/types";
 const NAV = [
   { to: "/", label: "Dashboard", icon: "▦", end: true },
   { to: "/claims", label: "Claims Explorer", icon: "☰", end: false },
+  { to: "/risk", label: "Denial Risk", icon: "◈", end: false },
+  { to: "/history", label: "Prediction History", icon: "◷", end: false },
+  { to: "/reviews", label: "Claims Review", icon: "✓", end: false },
 ];
-const PLANNED = ["Denial Analysis", "Payer Policies", "Appeals", "Approvals"];
+const PLANNED = ["Payer Policies", "Appeals", "Approvals"];
 
 export function Layout() {
   const [open, setOpen] = useState(false);
@@ -27,7 +30,7 @@ export function Layout() {
           <p className="nav-group">Planned (not built)</p>
           {PLANNED.map((p) => <span key={p} className="nav-item disabled" aria-disabled="true">{p}</span>)}
         </nav>
-        <div className="sidebar-foot">Phase 1 · Foundation<br />Synthetic data only</div>
+        <div className="sidebar-foot">Phase 2 · Models, SHAP, review<br />Synthetic data only</div>
       </aside>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <div className="main">
