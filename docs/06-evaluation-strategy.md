@@ -25,23 +25,28 @@ Baselines are unknown for a fictional client. Targets below are illustrative and
 
 Because the data is synthetic, business KPIs cannot be truly measured in this project. They are defined here to show how a real engagement would be judged. Any "improvement" shown would come from simulation and must be labelled as such.
 
-## 3. ML Evaluation (denial and overturn prediction, proposed XGBoost)
+## 3. ML Evaluation (pre-submission denial risk prediction, proposed XGBoost)
 
-**Tasks:** (a) predict whether an appeal would succeed, (b) optionally classify the denial reason.
+**Use case:** before a claim is submitted, estimate the probability that the payer will deny it, so staff can fix likely problems first (for example a missing authorization). The model sees **only pre-submission features** (the `claim_features` view, see [10-synthetic-data-assumptions.md](10-synthetic-data-assumptions.md)). The **positive class is "denied"**. Pending claims are excluded from training and evaluation because their outcome is unknown. Predicting whether an *appeal* would succeed is out of scope, since the dataset has no appeal history.
+
+All targets below are **placeholders**, not benchmarks. About 10% of the synthetic claims are denied, so precision targets must be read against that base rate: a model that flags every claim would have precision near 0.10.
 
 | Metric | Why it matters | Proposed target | Measured |
 |---|---|---|---|
-| Precision (positive class) | Of cases predicted "likely to succeed", how many truly are. Low precision wastes analyst effort. | ≥ 0.80 | Not measured |
-| Recall (positive class) | Of cases that would succeed, how many we found. Low recall means missed recovery. | ≥ 0.70 | Not measured |
-| F1 | Balance of the two | ≥ 0.75 | Not measured |
-| PR-AUC | Robust when classes are imbalanced | Beat baseline | Not measured |
-| Calibration (Brier score / reliability curve) | Confidence values must mean what they say | Visibly calibrated | Not measured |
-| Per-slice performance | By payer, hospital, reason (fairness and robustness) | No slice far below overall | Not measured |
+| PR-AUC (average precision) | Main ranking metric for an imbalanced positive class | Clearly above the ~0.10 base rate and above the rule baseline | Not measured |
+| ROC-AUC | Overall ranking quality | Above the baseline | Not measured |
+| Recall (denied class) at the chosen threshold | Of claims that would be denied, how many we flag. Low recall means preventable denials are missed. | ≥ 0.60 | Not measured |
+| Precision (denied class) at the chosen threshold | Of claims flagged high-risk, how many are truly denied. Low precision wastes staff review time. | ≥ 0.35 | Not measured |
+| F1 | Balance of the two at the threshold | Report only | Not measured |
+| Calibration (Brier score, reliability curve) | A risk of 0.30 should mean about 30% are denied | Visibly calibrated | Not measured |
+| Per-slice performance | By payer, hospital, procedure category (robustness and fairness) | No slice far below overall | Not measured |
 
 Notes:
-- Report a **baseline** (majority class or simple rules) alongside XGBoost.
-- Use stratified splits and watch for **label leakage**, a real risk because synthetic labels come from our own rules.
-- Choose the decision threshold by weighing the cost of a wasted appeal against the cost of a missed one.
+- Report a **baseline** (for example a rule using authorization status and payer) alongside XGBoost, and a logistic regression.
+- Use a **time-based split** (train on earlier submission dates, test on later ones), not only a random split.
+- **Leakage:** use only `claim_features` columns. Any outcome field (status, reason, adjudication date, paid amount) as a feature is a defect. A test should fail if one appears.
+- Because the generator creates denials from these same features, strong results on this data are **expected and are not evidence of real-world performance**.
+- Choose the threshold by weighing the cost of a needless pre-submission review against the cost of a missed, preventable denial.
 
 ## 4. RAG Evaluation
 

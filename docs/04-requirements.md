@@ -24,8 +24,8 @@
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-01 | Ingest denied-claim records (structured) from the claims data source. | Must |
-| FR-02 | Show a prioritised denial work queue, ranked by value, deadline and predicted overturn likelihood. | Must |
-| FR-03 | Predict, per denial, the likelihood that an appeal would succeed, using an ML model with a displayed confidence. | Should |
+| FR-02 | Show a prioritised denial work queue, ranked by billed value and appeal deadline. | Must |
+| FR-03 | **Pre-submission denial risk prediction:** before a claim is submitted, score its probability of being denied using an XGBoost model trained only on pre-submission features (the `claim_features` view), show the score with its top contributing factors, and flag high-risk claims for review. (Predicting appeal success is out of scope: no appeal history exists.) | Should |
 | FR-04 | Classify each denial into a reason category (for example medical necessity, authorization, coding, eligibility, timely filing). | Must |
 | FR-05 | Retrieve relevant payer policy passages for a denial and show citations (document, version, section). | Must |
 | FR-06 | Generate a draft appeal letter grounded in claim facts and retrieved policy, with citations. | Must |

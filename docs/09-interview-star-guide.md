@@ -122,13 +122,13 @@ Treat all retrieved and user-supplied text as untrusted data, keep instructions 
 It performs well on tabular data, trains fast and gives feature importance. I would compare it against logistic regression as a baseline.
 
 **Q17. Precision versus recall here?**
-Low precision means analysts waste time on appeals that will fail. Low recall means we miss recoverable money. I pick the threshold by estimating the cost of each error and report both.
+Our model scores a claim before submission for its risk of being denied. Low precision means staff waste time reviewing claims that would have been paid. Low recall means preventable denials slip through. I pick the threshold by estimating the cost of each error and report both.
 
 **Q18. What is the risk of using synthetic data for ML?**
 The labels come from our own rules, so the model learns those rules and leakage is easy. The metrics show the pipeline works. They do not show real predictive power. I say that explicitly.
 
 **Q19. How do you check a model is calibrated?**
-Reliability curves and Brier score. If it says 80% confidence, about 80% of those cases should succeed, since approvers use that number.
+Reliability curves and Brier score. If it says 30% denial risk, about 30% of those claims should actually be denied, since staff will use that number to decide what to review.
 
 ### Evaluation and quality
 

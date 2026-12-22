@@ -35,7 +35,7 @@ flowchart TB
     subgraph Models["Models (proposed, local)"]
         LLM[Ollama LLM]
         EMB[Local embeddings]
-        XGB[XGBoost overturn model]
+        XGB[XGBoost pre-submission denial-risk model]
     end
 
     subgraph Tools["Tool layer (proposed: MCP servers)"]
@@ -103,7 +103,7 @@ flowchart LR
     Q1 --> DB
     CASE --> Q2[Retrieve policy]
     Q2 --> VS
-    CASE --> PR[Score overturn likelihood]
+    CASE --> PR[Look up pre-submission denial risk score and drivers]
     PR --> MD
     Q1 & Q2 & PR --> DR[Draft appeal]
     DR --> VAL[Validate]
@@ -131,8 +131,8 @@ sequenceDiagram
     O->>S: Route to revenue-cycle workflow
     S->>C: Fetch claim and clinical facts
     C-->>S: Facts (with source IDs)
-    S->>D: Categorise denial, score overturn
-    D-->>S: Category, likelihood, rationale
+    S->>D: Categorise denial, fetch pre-submission risk score
+    D-->>S: Category, risk score at submission, rationale
     alt Not appealable (for example coding error)
         S-->>U: Recommend correct and resubmit
     else Appealable
@@ -215,7 +215,7 @@ Production considerations (proposed): a signed BAA with the cloud provider for r
 | AD-03 | **Local models (Ollama, local embeddings)** | Hosted APIs | No data leaves the machine, no cost, offline learning | Weaker quality and slower than frontier hosted models, and hardware-dependent |
 | AD-04 | **ChromaDB** for vectors | pgvector, OpenSearch | Easy local setup | Not a production-scale choice. Migration needed later. |
 | AD-05 | **SQLite** for structured data | PostgreSQL | Zero setup for learning | Single-writer limits, so production would use PostgreSQL. SQLAlchemy keeps a migration path. |
-| AD-06 | **XGBoost** for overturn prediction | Logistic regression, neural nets, LLM judgement | Strong on tabular data, interpretable via feature importance | On synthetic data it learns our generator rules, so it demonstrates the method, not real predictive power |
+| AD-06 | **XGBoost** for pre-submission denial risk prediction (features from `claim_features` only) | Logistic regression, neural nets, LLM judgement | Strong on tabular data, interpretable via feature importance | On synthetic data it learns our generator rules, so it demonstrates the method, not real predictive power. It predicts denial, not appeal success, which would need real appeal history. |
 | AD-07 | **MCP** for tool access | Direct function calls | Standard interface, central permissioning and logging | Added indirection and a new security surface |
 | AD-08 | **Mandatory human approval, no auto-submit** | Auto-submit for high-confidence cases | Regulatory and financial risk, trust | Slower throughput. May be revisited with evidence. |
 | AD-09 | **Adapters for every external system** | Calling mocks directly | Swapping simulated for real systems later is contained | Extra code now |

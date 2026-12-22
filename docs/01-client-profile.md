@@ -28,6 +28,10 @@ MedNova Health is a fictional regional hospital network providing inpatient, out
 - Analysts likely also handle billing, follow-up and posting, so real denial capacity per analyst is lower than 200.
 - Claims will not be spread evenly across hospitals.
 
+## Enterprise Assumption vs. Local Demonstration Dataset
+
+The figures above describe the **fictional enterprise**: about **50,000 claims every month**. The Phase 1 demonstration database is far smaller: **50,000 claims in total across 12 months** (about 4,100 a month, roughly 1/12 of the assumed annual volume), with about 10% denied. It is a development-sized synthetic sample. Totals shown in the application describe that sample, not the assumed enterprise. See [10-synthetic-data-assumptions.md](10-synthetic-data-assumptions.md).
+
 ## Organization Snapshot (assumed)
 
 - **Facilities:** five hospitals under one corporate revenue cycle function. Whether the function is centralized or per-site is an open question.
