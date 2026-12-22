@@ -187,7 +187,7 @@ Added on top of Phase 2 (see [docs/12-operational-writeback.md](docs/12-operatio
 * **Honest result:** logistic regression performed comparably or slightly better than XGBoost (test PR-AUC 0.343 vs 0.328). XGBoost is kept as the serving model and logistic regression as the baseline. The 0.60 recall target was missed (XGBoost 0.297).
 * **Reviewers are simulated.** Real authentication and server-enforced RBAC are **not implemented**. "Approve" means an analyst agrees with a proposed preventive action; it is not an insurer approving a claim, and nothing is sent anywhere.
 * Existing databases: run `.\.venv\Scripts\python.exe -m scripts.ensure_schema` (also runs at API startup) and, for an existing model, `-m scripts.build_eval_extras`. Restart the backend.
-* Verification: 123 backend tests passed; frontend build passed; scripted headless-browser run: 30 checks passed and 1 failed ("both models shown"); I believe the cause is my script expecting the text "Logistic regression" while the API label is "Logistic Regression", but I did not re-run it to confirm.
+* Verification: 123 backend tests passed; frontend production build passed; scripted headless-browser run (script kept outside the repository): 30 checks passed and 1 failed, and the failure was a capitalization error in my script (it looked for "Logistic regression", the UI correctly shows "Logistic Regression"). A re-run with the corrected text passed, so the UI was correct. Not automated in the repository: the browser checks are manual/scripted outside it.
 
 ## Phase 2 Verification Results
 
