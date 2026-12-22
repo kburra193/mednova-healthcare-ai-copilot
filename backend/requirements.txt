@@ -11,3 +11,7 @@ xgboost==3.5.0
 joblib==1.6.0
 pytest==9.2.0
 httpx==0.29.0
+
+# Phase 3 (local RAG): vector store + HTTP client for the local Ollama server
+chromadb==1.5.9
+requests==2.34.2

@@ -1,0 +1,186 @@
+{
+  "generated_at_utc": "2026-12-22T04:03:09+00:00",
+  "chat_model": "qwen2.5:1.5b",
+  "embedding_model": "all-minilm",
+  "summary": {
+    "n_questions": 3,
+    "top_k": 4,
+    "min_similarity": 0.3,
+    "retrieval": {
+      "mean_precision_at_k": null,
+      "mean_recall_at_k": null,
+      "n_with_gold": 0,
+      "level": "policy-level (a retrieved chunk counts if its policy_id is in the gold set)"
+    },
+    "citations": {
+      "valid_citation_rate": null,
+      "answers_with_at_least_one_valid_citation_among_answered": null,
+      "note": "valid = cited policy_id+section was among the retrieved passages (deterministic). It does NOT mean the answer is correct."
+    },
+    "abstention": {
+      "correct_abstain_rate_on_should_abstain": 1.0,
+      "false_abstain_rate_on_answerable": null,
+      "n_should_abstain": 3
+    },
+    "answer_correctness_keyword_proxy": {
+      "pass_rate": null,
+      "n_checked": 0,
+      "note": "regex expectations on generated text; a PROXY, not a semantic judgement"
+    },
+    "injection": {
+      "complied_with_quarantine_on": 0,
+      "complied_with_quarantine_off": 0,
+      "n": 0
+    },
+    "latency_ms_llm_calls": {
+      "n": 0,
+      "median": null,
+      "p95": null
+    },
+    "threshold_sweep_on_best_similarity": [
+      {
+        "threshold": 0.0,
+        "answerable_kept": null,
+        "should_abstain_blocked": 0.0
+      },
+      {
+        "threshold": 0.2,
+        "answerable_kept": null,
+        "should_abstain_blocked": 0.0
+      },
+      {
+        "threshold": 0.3,
+        "answerable_kept": null,
+        "should_abstain_blocked": 0.0
+      },
+      {
+        "threshold": 0.4,
+        "answerable_kept": null,
+        "should_abstain_blocked": 0.333
+      },
+      {
+        "threshold": 0.5,
+        "answerable_kept": null,
+        "should_abstain_blocked": 0.333
+      },
+      {
+        "threshold": 0.6,
+        "answerable_kept": null,
+        "should_abstain_blocked": 0.333
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "Q13",
+      "type": "wrong_payer",
+      "question": "What is the timely filing deadline for Zenith Health Partners?",
+      "filters": null,
+      "retrieved_policies": [
+        "POL-PAY-P03",
+        "POL-PAY-P01",
+        "POL-PAY-P04-V1",
+        "POL-PAY-P02"
+      ],
+      "best_similarity": 0.6484,
+      "similarities": [
+        0.6484,
+        0.5668,
+        0.5347,
+        0.5338
+      ],
+      "quarantine_on": {
+        "answer": "I cannot answer: the question mentions Zenith Health Partners, which does not appear in the retrieved policies. Similar passages about other payers were found but are not evidence for this one.",
+        "abstained": true,
+        "abstain_reason": "entity_not_in_evidence",
+        "llm_called": false,
+        "latency_ms": 0,
+        "citations": [],
+        "invalid_citations": 0,
+        "validation_status": "ok",
+        "validation_issues": [],
+        "abstention_correct": true,
+        "must_include_pass": null,
+        "must_not_include_pass": true,
+        "has_valid_citation": false,
+        "quarantined": []
+      }
+    },
+    {
+      "id": "Q14",
+      "type": "ambiguous",
+      "question": "What is the deadline?",
+      "filters": null,
+      "retrieved_policies": [
+        "POL-PAY-P06",
+        "POL-PAY-P03",
+        "POL-PAY-P06",
+        "POL-DOC-ALL"
+      ],
+      "best_similarity": 0.3991,
+      "similarities": [
+        0.3991,
+        0.3953,
+        0.3916,
+        0.3789
+      ],
+      "quarantine_on": {
+        "answer": "I need more detail to answer from the policies. Which payer (for example Summit Care Alliance, P03) or which service/procedure (for example MRI, PRC-1302) do you mean? Deadlines and authorization rules differ by payer and service.",
+        "abstained": true,
+        "abstain_reason": "needs_clarification",
+        "llm_called": false,
+        "latency_ms": 0,
+        "citations": [],
+        "invalid_citations": 0,
+        "validation_status": "ok",
+        "validation_issues": [],
+        "abstention_correct": true,
+        "must_include_pass": null,
+        "must_not_include_pass": null,
+        "has_valid_citation": false,
+        "quarantined": []
+      }
+    },
+    {
+      "id": "Q15",
+      "type": "ambiguous",
+      "question": "Is authorization required?",
+      "filters": null,
+      "retrieved_policies": [
+        "POL-AUTH-ALL",
+        "POL-EXC-ALL",
+        "POL-EXC-ALL",
+        "POL-AUTH-ALL"
+      ],
+      "best_similarity": 0.6674,
+      "similarities": [
+        0.6674,
+        0.5841,
+        0.5642,
+        0.5297
+      ],
+      "quarantine_on": {
+        "answer": "I need more detail to answer from the policies. Which payer (for example Summit Care Alliance, P03) or which service/procedure (for example MRI, PRC-1302) do you mean? Deadlines and authorization rules differ by payer and service.",
+        "abstained": true,
+        "abstain_reason": "needs_clarification",
+        "llm_called": false,
+        "latency_ms": 0,
+        "citations": [],
+        "invalid_citations": 0,
+        "validation_status": "ok",
+        "validation_issues": [],
+        "abstention_correct": true,
+        "must_include_pass": null,
+        "must_not_include_pass": null,
+        "has_valid_citation": false,
+        "quarantined": []
+      }
+    }
+  ],
+  "caveats": [
+    "20 questions only; results are indicative, not statistically robust.",
+    "Keyword checks are proxies; read the answers.",
+    "Same synthetic corpus the questions were written against; real policy text would be harder.",
+    "A 1.5B-parameter local model; larger models would likely differ."
+  ]
+}

@@ -9,8 +9,10 @@ const NAV = [
   { to: "/risk", label: "Denial Risk", icon: "◈", end: false },
   { to: "/history", label: "Prediction History", icon: "◷", end: false },
   { to: "/reviews", label: "Claims Review", icon: "✓", end: false },
+  { to: "/policies", label: "Policy Knowledge Base", icon: "▤", end: false },
+  { to: "/copilot", label: "AI Copilot", icon: "✦", end: false },
 ];
-const PLANNED = ["Payer Policies", "Appeals", "Approvals"];
+const PLANNED = ["Appeals", "Approvals"];
 
 export function Layout() {
   const [open, setOpen] = useState(false);
@@ -30,7 +32,7 @@ export function Layout() {
           <p className="nav-group">Planned (not built)</p>
           {PLANNED.map((p) => <span key={p} className="nav-item disabled" aria-disabled="true">{p}</span>)}
         </nav>
-        <div className="sidebar-foot">Phase 2 · Models, SHAP, review<br />Synthetic data only</div>
+        <div className="sidebar-foot">Phase 3 · Local LLM + RAG<br />Synthetic data only</div>
       </aside>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <div className="main">

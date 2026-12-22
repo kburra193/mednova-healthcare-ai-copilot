@@ -12,6 +12,8 @@ const ComparisonTab = lz(() => import("./pages/risk/ComparisonTab"), "Comparison
 const ExplainTab = lz(() => import("./pages/risk/ExplainTab"), "ExplainTab");
 const EvaluationTab = lz(() => import("./pages/risk/EvaluationTab"), "EvaluationTab");
 const HistoryPage = lz(() => import("./pages/HistoryPage"), "HistoryPage");
+const PoliciesPage = lz(() => import("./pages/PoliciesPage"), "PoliciesPage");
+const CopilotPage = lz(() => import("./pages/CopilotPage"), "CopilotPage");
 const ReviewsPage = lz(() => import("./pages/ReviewsPage"), "ReviewsPage");
 import { Loading } from "./components/StateViews";
 import "./styles/global.css";
@@ -34,6 +36,8 @@ createRoot(document.getElementById("root")!).render(
             <Route path="evaluation" element={<Suspense fallback={<Loading />}><EvaluationTab /></Suspense>} />
           </Route>
           <Route path="history" element={<Suspense fallback={<Loading />}><HistoryPage /></Suspense>} />
+          <Route path="policies" element={<Suspense fallback={<Loading />}><PoliciesPage /></Suspense>} />
+          <Route path="copilot" element={<Suspense fallback={<Loading />}><CopilotPage /></Suspense>} />
           <Route path="reviews" element={<Suspense fallback={<Loading />}><ReviewsPage /></Suspense>} />
           <Route path="*" element={<div className="state"><strong>Page not found</strong></div>} />
         </Route>

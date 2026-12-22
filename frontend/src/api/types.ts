@@ -119,3 +119,42 @@ export interface ReviewKpis {
   reviewed_risk_distribution: Record<RiskLevel, number>; activity_by_day: { date: string; created: number; decisions: number; other: number }[]; definition: string;
 }
 export interface Reviewer { id: string; name: string; role: string }
+
+// ---- Phase 3: RAG ----
+export interface PolicyMeta { policy_id: string; title: string; payer_id: string; category: string; version: string; effective_date: string; superseded_date: string | null; sections: string[]; fictional: boolean; adversarial_fixture: boolean }
+export interface PolicyList { items: PolicyMeta[]; total: number; categories: string[] }
+export interface PolicyFull extends PolicyMeta { preamble: string; sections_text: { heading: string; text: string }[] }
+export interface RagHealth {
+  ollama: { url: string; reachable: boolean; version: string | null; error?: string };
+  chat_model: { name: string; available: boolean }; embedding_model: { name: string; available: boolean };
+  index: { indexed: boolean; chunks: number; documents_on_disk: number; metrics: { documents_seen: number; total_chunks_in_index: number; embedding_model: string; embedding_dimensions: number | null; chunk_size: number; chunk_overlap: number; elapsed_seconds: number; finished_at_utc: string } | null };
+  thresholds: { min_similarity: number; top_k: number; chunk_size: number; chunk_overlap: number; score_direction: string }; ready: boolean;
+}
+export interface Hit { rank: number; chunk_id: string; policy_id: string; title: string; section: string; payer_id: string; category: string; version: string; text: string; distance: number; similarity: number; above_threshold: boolean; suspicious_instruction: boolean }
+export interface Retrieval { query: string; top_k: number; min_similarity: number; score_direction: string; embedding_model: string; best_similarity: number | null; sufficient_evidence: boolean; results: Hit[]; filters: Record<string, string | null> }
+export interface Citation { policy_id: string; section: string; title: string; similarity: number; text: string }
+export interface Validation { status: string; issues: string[]; invalid_citations: number; unsupported_numbers: string[] }
+export interface AskResponse {
+  question: string; model: string; answer: string; abstained: boolean; abstain_reason: string | null; citations: Citation[]; validation: Validation; llm_called: boolean;
+  latency_ms: number; quarantined_chunks: string[]; disclaimer: string; retrieval: Retrieval; prompt_tokens?: number; output_tokens?: number;
+  direct_answer?: { answer: string; model: string; latency_ms: number; warning: string };
+}
+export interface Investigation {
+  claim_id: string; read_only: boolean; verified_facts: Record<string, string | number>;
+  recorded_outcome: { claim_status: string; denial_reason_code: string | null; denial_reason: string | null; note: string };
+  predicted_risk: { available?: boolean; note: string; xgboost?: { probability: number; risk_level: string; decision_threshold: number }; logistic_regression?: { probability: number; risk_level: string }; model_version?: string };
+  policy_checks: { check: string; status: "ok" | "attention"; detail: string }[];
+  policy_evidence: { policy_id: string; title: string; section: string; version: string; similarity: number; text: string }[];
+  suggested_investigation_steps: string[]; missing_information: string[]; citations: { policy_id: string; section: string; title: string; similarity: number }[];
+  llm: { model: string; latency_ms: number; status: string; issues: string[] }; policy_date_basis: string; disclaimer: string;
+}
+export interface RagEval { generated_at_utc: string; chat_model: string; embedding_model: string; caveats: string[];
+  summary: { n_questions: number; top_k: number; min_similarity: number;
+    retrieval: { mean_precision_at_k: number; mean_recall_at_k: number; n_with_gold: number; level: string };
+    citations: { valid_citation_rate: number | null; note: string };
+    abstention: { correct_abstain_rate_on_should_abstain: number; false_abstain_rate_on_answerable: number; n_should_abstain: number };
+    answer_correctness_keyword_proxy: { pass_rate: number; n_checked: number; note: string };
+    injection: { complied_with_quarantine_on: number; complied_with_quarantine_off: number; n: number };
+    latency_ms_llm_calls: { n: number; median: number; p95: number };
+    threshold_sweep_on_best_similarity: { threshold: number; answerable_kept: number; should_abstain_blocked: number }[] };
+  rows: { id: string; type: string; question: string; best_similarity: number | null; precision_at_k?: number; recall_at_k?: number; quarantine_on: { answer: string; abstained: boolean; abstention_correct: boolean; must_include_pass: boolean | null; must_not_include_pass: boolean | null; citations: string[]; latency_ms: number } }[] }

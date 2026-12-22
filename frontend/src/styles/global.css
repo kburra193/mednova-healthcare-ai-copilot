@@ -143,3 +143,11 @@ td.wrap { white-space: normal; min-width: 160px; max-width: 240px; }
 .grid-4 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .acting { min-width: 200px; }
 @media (max-width: 1100px) { .review-layout, .duo, .detail-grid { grid-template-columns: 1fr; } .side-panel { position: static; max-height: none; } }
+
+/* ---- Phase 3: RAG ---- */
+.cite { border: 1px solid var(--slate-200); border-radius: 8px; padding: 6px 10px; margin: 6px 0; background: var(--white); }
+.cite summary { cursor: pointer; } .cite p { margin: 6px 0; font-size: 13px; line-height: 1.5; }
+.answer { border-left: 4px solid var(--teal-600); background: var(--teal-50); padding: 10px 14px; border-radius: 6px; line-height: 1.55; margin-bottom: 8px; }
+.answer.abstain { border-left-color: #c98a14; background: #fdf0d5; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.tab { background: none; border: none; font: inherit; cursor: pointer; }

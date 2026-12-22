@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from app.database import get_engine
 from app.db_init import ensure_operational_schema
-from app.routers import claims, dashboard, health, ml, predictions, reviews
+from app.routers import claims, dashboard, health, ml, predictions, rag, reviews
 
 
 @asynccontextmanager
@@ -24,7 +24,7 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan,
-                  description="Phase 1 foundation + Phase 2 denial-risk models, explainability, saved predictions and human review (simulated reviewers; no real auth). All data is synthetic and fictional.")
+                  description="Phase 3 local-LLM RAG over fictional policies (read-only). Phase 1 foundation + Phase 2 denial-risk models, explainability, saved predictions and human review (simulated reviewers; no real auth). All data is synthetic and fictional.")
 
     app.add_middleware(
         CORSMiddleware,
@@ -36,7 +36,7 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)                       # /health
     app.include_router(health.router, prefix="/api/v1")     # /api/v1/health
-    for r in (dashboard.router, claims.router, ml.router, predictions.router, reviews.router):
+    for r in (dashboard.router, claims.router, ml.router, predictions.router, reviews.router, rag.router):
         app.include_router(r, prefix="/api/v1")
     return app
 

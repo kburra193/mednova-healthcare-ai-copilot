@@ -14,6 +14,19 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0-phase1"
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'mednova.db').as_posix()}"
     model_dir: str = str(BACKEND_DIR / "models")   # versioned ML artifacts (generated, git-ignored)
+    # ---- Phase 3: local LLM + RAG (all local; nothing leaves the machine) ----
+    ollama_url: str = "http://127.0.0.1:11434"   # not "localhost": on Windows that costs ~2 s per call (IPv6 tried first)
+    chat_model: str = "qwen2.5:1.5b"
+    embed_model: str = "all-minilm"
+    llm_timeout_s: float = 90.0
+    embed_timeout_s: float = 60.0
+    chroma_dir: str = str(BACKEND_DIR / "data" / "chroma")          # generated, git-ignored
+    policies_dir: str = str(BACKEND_DIR / "knowledge" / "policies")
+    eval_dir: str = str(BACKEND_DIR / "knowledge" / "eval")
+    chunk_size: int = 700            # characters
+    chunk_overlap: int = 100
+    top_k: int = 4
+    min_similarity: float = 0.30     # cosine similarity (higher = more relevant); tuned in the RAG evaluation
     # Restricted CORS: only the local Vite dev server by default.
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 

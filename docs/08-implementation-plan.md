@@ -1,6 +1,6 @@
 # 08 – Implementation Plan
 
-> **PROPOSED plan.** Phases 0, 1 and 2 are done (Phase 2 awaits review). Phases 3 onward are **not implemented**. We proceed **one phase at a time** and each phase needs explicit approval before it starts. Phase contents may change as we learn. No time estimates are given because we have no basis for them. All data is synthetic and all external systems are simulated.
+> **PROPOSED plan.** Phases 0, 1 and 2 are done; Phase 3 is implemented and awaits review. Phases 4 onward are **not implemented**. We proceed **one phase at a time** and each phase needs explicit approval before it starts. Phase contents may change as we learn. No time estimates are given because we have no basis for them. All data is synthetic and all external systems are simulated.
 
 ## Technology Stack (proposed)
 
@@ -56,7 +56,8 @@ Each phase lists goals, deliverables and an exit check. "Exit check" is what we 
 - **Deliverables:** feature pipeline reading only the `claim_features` view, labels from `claim_outcomes` (pending claims excluded), time-based train/test split, baseline rule model and logistic regression, XGBoost model, PR-AUC / precision / recall / calibration report, per-slice metrics, a leakage test, a model card stating that the data is synthetic and the labels rule-generated, and an API endpoint for scoring.
 - **Exit check:** metrics are recorded in the doc 06 template as *measured* values with the dataset version and are not over-claimed.
 
-### Phase 3 – Local LLM and RAG
+### Phase 3 – Local LLM and RAG (implemented, awaiting review)
+- **As built:** Ollama (`qwen2.5:1.5b`, `all-minilm`), 17 fictional policies, section-aware chunking, ChromaDB with payer/category/effective-date filters, similarity threshold, citation/number/injection validation, read-only claim investigation, two React pages and a 20-question evaluation. Measured results and failures are in [13-rag-knowledge-base.md](13-rag-knowledge-base.md). MRR and the doc-06 test cases T-01/T-06/T-07/T-11 were not run as written; the evaluation used its own 20 questions.
 - **Goals:** grounded, cited policy answers.
 - **Deliverables:** Ollama setup, chunking and ingestion, ChromaDB index with metadata filters, retrieval endpoint, citation checker, retrieval metrics (Recall@5, MRR), groundedness check.
 - **Exit check:** retrieval and groundedness are measured against the first test cases (T-01, T-06, T-07, T-11).
